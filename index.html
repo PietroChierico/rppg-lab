@@ -4,171 +4,237 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>rPPG Lab by Pietro Chierico – research tool for remote photoplethysmography</title>
-<meta name="description" content="rPPG Lab is a research web app by Pietro Chierico (Biomedical Engineering, Universitat Politècnica de València) that measures heart rate from the face camera and gives transparent access to raw RGB signals. White paper in preparation.">
+<title>rPPG Lab – Pietro Chierico</title>
+<meta name="description" content="rPPG Lab, by Pietro Chierico (PhD student in Biomedical Engineering, Universitat Politècnica de València): a research web app for remote photoplethysmography that estimates heart rate from the face camera with access to raw RGB signals. White paper in preparation.">
 <meta name="author" content="Pietro Chierico">
 <meta name="copyright" content="© 2026 Pietro Chierico. All rights reserved.">
-<meta name="keywords" content="Pietro Chierico, rPPG Lab, remote photoplethysmography, rPPG, camera heart rate, POS, CHROM, OMIT, LGI, GRGB, biomedical engineering, UPV">
 <link rel="canonical" href="https://pietrochierico.github.io/rppg-lab/">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Pietro Chierico">
 <meta property="og:title" content="rPPG Lab – Pietro Chierico">
-<meta property="og:description" content="Research tool for remote photoplethysmography: heart rate from the face camera with raw RGB data access. White paper in preparation.">
+<meta property="og:description" content="Research web app for remote photoplethysmography: heart rate from the face camera with raw RGB data access. White paper in preparation.">
 <meta property="og:url" content="https://pietrochierico.github.io/rppg-lab/">
-<meta name="twitter:card" content="summary">
-<meta name="theme-color" content="#F5F8FC">
+<meta property="og:image" content="https://pietrochierico.github.io/rppg-lab/assets/rppg-lab-desktop.webp">
+<meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
- {"@type":"Person","@id":"https://pietrochierico.github.io/#person","name":"Pietro Chierico","url":"https://pietrochierico.github.io/","jobTitle":"PhD student in Biomedical Engineering","affiliation":{"@type":"CollegeOrUniversity","name":"Universitat Politècnica de València"}},
- {"@type":"SoftwareApplication","name":"rPPG Lab","url":"https://pietrochierico.github.io/rppg-lab/app/","applicationCategory":"HealthApplication","operatingSystem":"Web, iOS Safari, Android, Windows, macOS","description":"Research web app for remote photoplethysmography (rPPG): heart rate from the face camera with access to raw RGB traces, selectable algorithms and locked band-pass filters.","author":{"@id":"https://pietrochierico.github.io/#person"},"copyrightHolder":{"@id":"https://pietrochierico.github.io/#person"},"copyrightYear":2026,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}},
- {"@type":"ScholarlyArticle","name":"rPPG Lab: a research tool for remote photoplethysmography with raw RGB data access","author":{"@id":"https://pietrochierico.github.io/#person"},"creativeWorkStatus":"In preparation","about":"Remote photoplethysmography"}
+ {"@type":"Person","@id":"https://pietrochierico.github.io/#person","name":"Pietro Chierico","url":"https://pietrochierico.github.io/","image":"https://pietrochierico.github.io/files/profile.jpg","jobTitle":"PhD Student in Biomedical Engineering","affiliation":{"@type":"CollegeOrUniversity","name":"Universitat Politècnica de València"},"sameAs":["https://orcid.org/0009-0006-9076-8532","https://github.com/PietroChierico","https://www.linkedin.com/in/pietro-chierico-a94023193/","https://www.researchgate.net/profile/Pietro-Chierico-3"]},
+ {"@type":"SoftwareApplication","name":"rPPG Lab","url":"https://pietrochierico.github.io/rppg-lab/app/","screenshot":"https://pietrochierico.github.io/rppg-lab/assets/rppg-lab-desktop.webp","applicationCategory":"HealthApplication","operatingSystem":"Web browser (iOS, Android, Windows, macOS)","description":"Research web app for remote photoplethysmography (rPPG): heart rate from the face camera with access to raw RGB traces, selectable algorithms and locked band-pass filters.","author":{"@id":"https://pietrochierico.github.io/#person"},"copyrightHolder":{"@id":"https://pietrochierico.github.io/#person"},"copyrightYear":2026,"softwareVersion":"0.1","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}},
+ {"@type":"ScholarlyArticle","name":"rPPG Lab: a research tool for remote photoplethysmography with raw RGB data access","author":{"@id":"https://pietrochierico.github.io/#person"},"creativeWorkStatus":"In preparation","datePublished":"2026"}
 ]}
 </script>
+<link rel="icon" href="https://pietrochierico.github.io/files/profile.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&family=Source+Code+Pro:wght@400;500&display=swap" rel="stylesheet">
 <style>
-/* VOICE clinical, precise, calm. IDEA a hospital monitor front panel.
-   PICTURE a face with three ROIs feeding a live pulse trace.
-   COLOUR Clinico blu: pale blue-white, navy ink, clinical blue accent, red for the beat. TYPE Inter + JetBrains Mono.
-   LAYOUT hero with picture, features, method, white paper, author, footer. */
-:root{color-scheme:light dark;--bg:light-dark(#F5F8FC,#0B1626);--card:light-dark(#FFFFFF,#102036);--ink:light-dark(#0B1F33,#E6EEF7);--mute:light-dark(#4A6076,#8FA3B8);--line:light-dark(#DCE6F2,#22324A);--acc:light-dark(#1565C0,#5AA2F0);--on:light-dark(#FFFFFF,#06121F);--beat:#E53950}
+/* VOICE academic, precise, quiet. IDEA a project page of the author's Quarto site.
+   PICTURE real screenshots of the app at work.
+   COLOUR white, slate text, the site's blue links, one clinical blue for the app. TYPE Source Sans + Source Code Pro.
+   LAYOUT navbar of the personal site, title block, content column with "On this page". */
+:root{--bg:#fff;--ink:#343a40;--head:#212529;--mute:#6c757d;--line:#dee2e6;--soft:#f8f9fa;--link:#1f4eb6;--acc:#1565C0}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
-a{color:var(--acc)}.mono{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
-.wrap{max-width:1140px;margin:0 auto;padding:0 max(5vw,18px)}
-h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}h2{font-size:clamp(26px,3.4vw,36px);font-weight:700}
-.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:10px;font-weight:600;text-decoration:none;border:1px solid var(--acc)}
-.btn.p{background:var(--acc);color:var(--on)}.btn.s{color:var(--acc)}
-section{padding:clamp(48px,7vw,88px) 0;border-top:1px solid var(--line)}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3","Source Sans Pro",-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+code,pre,.mono{font-family:"Source Code Pro",ui-monospace,Consolas,monospace}
+html{scroll-padding-top:80px;scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <style>
-nav{border-bottom:1px solid var(--line);background:var(--card)}
-nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;flex-wrap:wrap}
-nav b{font-size:18px}nav b span{color:var(--acc)}
-nav ul{display:flex;gap:18px;list-style:none;margin:0;padding:0;font-size:15px;flex-wrap:wrap}nav ul a{color:var(--ink);text-decoration:none}
+.nb{position:sticky;top:0;z-index:5;background:var(--soft);border-bottom:1px solid #e9ecef}
+.nb .in{max-width:1320px;margin:0 auto;padding:0 24px;min-height:62px;display:flex;align-items:center;gap:28px;flex-wrap:wrap}
+.nb .brand{font-size:20px;color:var(--ink)}
+.nb ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
+.nb ul a{color:var(--link)}.nb ul a.on{color:var(--head);font-weight:600}
+@media(max-width:760px){.nb{position:static}.nb .in{gap:8px 18px;padding:10px 16px}.nb ul{gap:6px 16px;font-size:15px}}
 </style>
-<nav><div class="wrap"><b>r<span>PPG</span> Lab</b><ul><li><a href="#features">Features</a></li><li><a href="#method">Method</a></li><li><a href="#paper">White paper</a></li><li><a href="#author">Author</a></li><li><a href="app/">Open the app</a></li></ul></div></nav>
+<nav class="nb"><div class="in">
+  <a class="brand" href="https://pietrochierico.github.io/">Pietro Chierico</a>
+  <ul>
+    <li><a href="https://pietrochierico.github.io/">Home</a></li>
+    <li><a href="https://pietrochierico.github.io/publications.html">Publications</a></li>
+    <li><a href="https://pietrochierico.github.io/projects.html">Open Source &amp; Teaching</a></li>
+    <li><a class="on" href="./">rPPG Lab</a></li>
+    <li><a href="https://pietrochierico.github.io/cv.html">CV</a></li>
+    <li><a href="https://pietrochierico.github.io/contact.html">Contact</a></li>
+  </ul>
+</div></nav>
 
 <style>
-.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(40px,6vw,80px)}
-@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
-.hero h1{font-size:clamp(36px,5.4vw,56px);font-weight:700;letter-spacing:-.02em}
-.hero p.lead{font-size:clamp(18px,2vw,21px);color:var(--mute);margin:18px 0 26px;max-width:36ch}
-.by{margin:14px 0 0;font-size:16px}.by a{font-weight:600;color:var(--ink)}
-.cta{display:flex;gap:12px;flex-wrap:wrap}
-.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--acc);border:1px solid var(--line);background:var(--card);padding:4px 10px;border-radius:99px;margin-bottom:16px}
-.pic{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;aspect-ratio:5/4}
-.pic svg{width:100%;height:100%;display:block}
+.page{max-width:1180px;margin:0 auto;padding:40px 24px 24px;display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:56px}
+@media(max-width:980px){.page{grid-template-columns:minmax(0,1fr);gap:0}.toc{display:none}}
+.toc{position:sticky;top:90px;align-self:start;font-size:15px;border-left:1px solid var(--line);padding-left:14px}
+.toc b{display:block;font-weight:500;margin-bottom:6px;color:var(--head)}
+.toc a{display:block;color:var(--mute);padding:2px 0}.toc a:hover{color:var(--link)}
+article{max-width:820px}
+h1{font-size:clamp(34px,4.6vw,44px);font-weight:600;color:var(--head);margin:0;line-height:1.1}
+.sub{font-size:clamp(19px,2.2vw,22px);color:var(--mute);margin:10px 0 24px;line-height:1.35}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 24px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:14px 0;margin-bottom:22px}
+@media(max-width:620px){.meta{grid-template-columns:minmax(0,1fr)}}
+.meta small{display:block;text-transform:uppercase;font-size:12.5px;letter-spacing:.06em;color:var(--mute);margin-bottom:2px}
+.meta span{color:var(--head)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:28px}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--link);font-weight:600;font-size:16px}
+.btn.p{background:var(--link);color:#fff}.btn:hover{text-decoration:none;filter:brightness(1.05)}
+.abs{background:var(--soft);border-left:4px solid var(--acc);padding:16px 20px;margin:0 0 8px}
+.abs b{display:block;color:var(--head);margin-bottom:4px}.abs p{margin:0}
+.wip{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:600;color:#7a5200;background:#fff6e0;border:1px solid #f1dca6;border-radius:99px;padding:2px 10px;vertical-align:middle}
+.wip i{width:7px;height:7px;border-radius:50%;background:#d08a12}
 </style>
-<header class="wrap hero">
-  <div>
-    <span class="tag">Research tool · v0.1</span>
-    <h1>Heart rate from the face camera, with the raw data in your hands</h1>
-    <p class="by">By <a href="https://pietrochierico.github.io/" rel="author">Pietro Chierico</a> · Biomedical Engineering, Universitat Politècnica de València</p>
-    <p class="lead">rPPG Lab measures the pulse without contact from a phone or laptop camera and exports every raw RGB trace, so results can be checked, compared and reproduced.</p>
-    <div class="cta"><a class="btn p" href="app/">Open the app</a><a class="btn s" href="#paper">White paper</a></div>
+<div class="page">
+<article>
+  <h1>rPPG Lab</h1>
+  <p class="sub">A research web app for remote photoplethysmography with transparent access to raw RGB signals</p>
+  <div class="meta">
+    <div><small>Author</small><span><a href="https://pietrochierico.github.io/">Pietro Chierico</a></span></div>
+    <div><small>Affiliation</small><span>Universitat Politècnica de València</span></div>
+    <div><small>Status</small><span>v0.1 · <span class="wip"><i></i>White paper in preparation</span></span></div>
   </div>
-  <div class="pic" aria-label="Illustration: a face with forehead and cheek regions feeding a pulse waveform">
-    <svg viewBox="0 0 500 400" role="img">
-      <rect x="0" y="0" width="500" height="400" rx="12" fill="var(--bg)"/>
-      <ellipse cx="150" cy="190" rx="92" ry="122" fill="#E9C8B4" stroke="#C99E86" stroke-width="2"/>
-      <path d="M58 170 Q60 70 150 64 Q240 70 242 170 Q236 110 150 104 Q64 110 58 170Z" fill="#3B2A22"/>
-      <ellipse cx="115" cy="180" rx="11" ry="6" fill="#3B2A22"/><ellipse cx="185" cy="180" rx="11" ry="6" fill="#3B2A22"/>
-      <path d="M150 190 Q144 222 150 226 Q156 228 160 224" fill="none" stroke="#B4806A" stroke-width="2.5" stroke-linecap="round"/>
-      <path d="M126 262 Q150 274 174 262" fill="none" stroke="#B4806A" stroke-width="3" stroke-linecap="round"/>
-      <rect x="114" y="122" width="72" height="26" rx="3" fill="none" stroke="var(--acc)" stroke-width="3"/>
-      <rect x="86" y="208" width="40" height="34" rx="3" fill="none" stroke="var(--acc)" stroke-width="3"/>
-      <rect x="174" y="208" width="40" height="34" rx="3" fill="none" stroke="var(--acc)" stroke-width="3"/>
-      <path d="M186 135 C250 135 250 120 300 120" fill="none" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="4 4"/>
-      <path d="M214 225 C260 225 262 200 300 200" fill="none" stroke="var(--acc)" stroke-width="1.5" stroke-dasharray="4 4"/>
-      <rect x="300" y="88" width="180" height="224" rx="10" fill="var(--card)" stroke="var(--line)"/>
-      <text x="316" y="118" font-family="Inter,sans-serif" font-size="13" fill="var(--mute)">Heart rate</text>
-      <text x="316" y="170" font-family="JetBrains Mono,monospace" font-size="52" font-weight="600" fill="var(--acc)">72</text>
-      <text x="402" y="170" font-family="Inter,sans-serif" font-size="15" fill="var(--mute)">bpm</text>
-      <path d="M312 240 L330 240 L338 222 L346 262 L354 236 L366 240 L384 240 L392 222 L400 262 L408 236 L420 240 L438 240 L446 222 L454 262 L462 236 L470 240" fill="none" stroke="var(--beat)" stroke-width="2.5" stroke-linejoin="round"/>
-      <rect x="316" y="282" width="148" height="8" rx="4" fill="var(--line)"/><rect x="316" y="282" width="110" height="8" rx="4" fill="#1E8E5A"/>
-      <text x="316" y="302" font-family="Inter,sans-serif" font-size="11" fill="var(--mute)">signal quality</text>
-    </svg>
+  <div class="btns">
+    <a class="btn p" href="app/">Open the app</a>
+    <a class="btn" href="#white-paper">White paper</a>
+    <a class="btn" href="https://github.com/PietroChierico/rppg-lab">GitHub</a>
   </div>
-</header>
+  <div class="abs"><b>Abstract</b><p>Camera-based heart-rate apps usually return a single number and hide how it was computed. rPPG Lab estimates the pulse without contact from the face camera of a phone or laptop and exposes the whole pipeline: raw RGB traces from three facial regions, six published pulse-extraction algorithms, locked band-pass filters and a signal quality index, all exported to CSV for independent analysis. Processing runs entirely on the device and no video is stored.</p></div>
 
 <style>
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
-.card h3{font-size:19px;margin-bottom:8px}.card p{margin:0;color:var(--mute);font-size:16px}
-.intro{color:var(--mute);max-width:64ch;margin:12px 0 0}
+h2{font-size:28px;font-weight:600;color:var(--head);margin:48px 0 14px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+h3{font-size:20px;font-weight:600;color:var(--head);margin:26px 0 8px}
+figure{margin:18px 0 6px}
+figure img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:8px;background:var(--soft)}
+figcaption{font-size:15px;color:var(--mute);margin-top:8px}
+.duo{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:28px;align-items:start}
+@media(max-width:700px){.duo{grid-template-columns:minmax(0,1fr)}.duo figure{max-width:320px}}
 </style>
-<section id="features"><div class="wrap">
-  <h2>Built for research, not for a single number</h2>
-  <p class="intro">Most camera heart-rate apps return only a value. rPPG Lab keeps the whole acquisition pipeline visible and exportable.</p>
-  <div class="grid">
-    <div class="card"><h3>Raw RGB traces</h3><p>Mean red, green and blue per frame for three facial regions — forehead, left and right cheek — with timestamps.</p></div>
-    <div class="card"><h3>Six algorithms</h3><p>POS, LGI, OMIT, GRGB, CHROM and GREEN, selectable before each recording and saved in the file.</p></div>
-    <div class="card"><h3>Locked filters</h3><p>Butterworth band-pass presets named by their band. Parameters cannot be edited, so recordings stay comparable.</p></div>
-    <div class="card"><h3>Signal quality index</h3><p>A 0–100 score from spectral SNR, motion, lighting and valid-pixel ratio, shown live and stored per frame.</p></div>
-    <div class="card"><h3>Event markers and CSV</h3><p>Mark events during a recording and export a CSV with metadata, ready for Python, MATLAB or R.</p></div>
-    <div class="card"><h3>Private by design</h3><p>Everything runs on the device. No video is stored, no data leaves the phone or computer.</p></div>
+  <h2 id="screenshots">Screenshots</h2>
+  <figure><img src="assets/rppg-lab-desktop.webp" width="1600" height="1025" alt="rPPG Lab on a laptop: camera view with forehead and cheek regions, heart rate 72 bpm, signal quality 96/100, filtered rPPG waveform, algorithm and filter selectors, recording in progress" loading="lazy"><figcaption>Figure 1. Desktop view during a recording: live camera with the three regions of interest, heart rate, signal quality index and the filtered rPPG waveform.</figcaption></figure>
+  <div class="duo">
+    <div>
+      <h3>Designed for the phone</h3>
+      <p>The same app runs in Safari on iPhone and in any modern mobile browser, with no installation. It can be added to the home screen and opens full-screen like a native app.</p>
+      <p>Screenshots were captured with a synthetic test video containing a known 72 bpm pulse, used to verify the pipeline end to end.</p>
+    </div>
+    <figure><img src="assets/rppg-lab-mobile.webp" width="780" height="1688" alt="rPPG Lab on a phone: camera view with regions of interest, 72 bpm, signal quality and waveform" loading="lazy"><figcaption>Figure 2. Mobile view.</figcaption></figure>
   </div>
-</div></section>
 
 <style>
-.steps{list-style:none;margin:28px 0 0;padding:0;display:grid;gap:0;border:1px solid var(--line);border-radius:14px;background:var(--card);overflow:hidden}
-.steps li{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;padding:16px 20px;border-top:1px solid var(--line)}
-.steps li:first-child{border-top:0}.steps b{color:var(--acc)}.steps span{color:var(--mute)}
-@media(max-width:600px){.steps li{grid-template-columns:minmax(0,1fr);gap:2px}}
+ul.feat{padding-left:20px;margin:8px 0}ul.feat li{margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:16px;margin:10px 0}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--head);font-weight:600;border-bottom:2px solid var(--line)}
+td.r,th.r{white-space:nowrap}
+.scroll{overflow-x:auto}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute)}}
+pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:14px 16px;overflow-x:auto;font-size:14px;line-height:1.5;margin:10px 0}
 </style>
-<section id="method"><div class="wrap">
-  <h2>Method</h2>
-  <ol class="steps">
-    <li><b>Acquisition</b><span>Front camera at ~30 fps; exposure and white balance locked where the device allows it.</span></li>
-    <li><b>Regions</b><span>Forehead and both cheeks; saturated and very dark pixels are excluded.</span></li>
-    <li><b>Resampling</b><span>Irregular camera timestamps interpolated to a uniform 30 Hz grid.</span></li>
-    <li><b>Pulse extraction</b><span>RGB to pulse signal with the selected algorithm.</span></li>
-    <li><b>Filtering</b><span>Zero-phase Butterworth band-pass, e.g. 0.7–3.5 Hz by default.</span></li>
-    <li><b>Heart rate</b><span>Welch spectrum on a 10-s window, updated every second.</span></li>
-    <li><b>Quality</b><span>Spectral SNR combined with motion, light and pixel validity.</span></li>
-  </ol>
-</div></section>
+  <h2 id="features">Key features</h2>
+  <ul class="feat">
+    <li><b>Raw RGB access</b> — mean red, green and blue per frame for the forehead and both cheeks, with timestamps and pixel-validity fractions.</li>
+    <li><b>Selectable algorithms</b> — six published RGB-to-pulse methods, chosen before each recording and stored in the file.</li>
+    <li><b>Locked filter presets</b> — zero-phase Butterworth band-pass filters named by their band; parameters cannot be edited, so recordings remain comparable.</li>
+    <li><b>Signal quality index</b> — a 0–100 score combining spectral SNR, motion, lighting and pixel validity, displayed live and stored per frame.</li>
+    <li><b>Event markers and CSV export</b> — annotate events during a recording and export a CSV with metadata for Python, MATLAB or R.</li>
+    <li><b>Privacy by design</b> — all processing on the device, no video stored, no data transmitted.</li>
+  </ul>
+
+  <h2 id="method">Signal-processing pipeline</h2>
+  <table class="stack"><thead><tr><th>Step</th><th>Description</th></tr></thead><tbody>
+    <tr><td>Acquisition</td><td>Front camera at about 30 fps; exposure and white balance locked where the device allows it.</td></tr>
+    <tr><td>Regions of interest</td><td>Forehead, left and right cheek; saturated and very dark pixels excluded.</td></tr>
+    <tr><td>Resampling</td><td>Irregular camera timestamps interpolated to a uniform 30 Hz grid.</td></tr>
+    <tr><td>Pulse extraction</td><td>RGB-to-pulse transformation with the selected algorithm.</td></tr>
+    <tr><td>Filtering</td><td>Zero-phase Butterworth band-pass (default 0.7–3.5 Hz, order 4, linear detrend).</td></tr>
+    <tr><td>Heart rate</td><td>Peak of the Welch power spectrum on a 10-s window, updated every second.</td></tr>
+    <tr><td>Quality</td><td>Spectral SNR around the fundamental and first harmonic, combined with motion, lighting and pixel validity.</td></tr>
+  </tbody></table>
+
+  <h3>Algorithms</h3>
+  <table class="stack"><thead><tr><th>Method</th><th>Principle</th><th>Reference</th></tr></thead><tbody>
+    <tr><td>POS (default)</td><td>Projection on the plane orthogonal to the skin tone</td><td>Wang et al., IEEE TBME 2017</td></tr>
+    <tr><td>LGI</td><td>Local group invariance via SVD projection</td><td>Pilz et al., CVPR Workshops 2018</td></tr>
+    <tr><td>OMIT</td><td>Orthogonal matrix image transformation via QR decomposition</td><td>Casado &amp; López, 2022</td></tr>
+    <tr><td>GRGB</td><td>Sum of green-to-red and green-to-blue ratios</td><td>Haugg et al., 2023</td></tr>
+    <tr><td>CHROM</td><td>Chrominance-based projection</td><td>de Haan &amp; Jeanne, IEEE TBME 2013</td></tr>
+    <tr><td>GREEN</td><td>Green channel baseline</td><td>Verkruysse et al., Opt. Express 2008</td></tr>
+  </tbody></table>
+
+  <h3>Filter presets</h3>
+  <div class="scroll"><table><thead><tr><th>Preset</th><th class="r">Band</th><th>Order</th><th>Detrend</th><th>Intended use</th></tr></thead><tbody>
+    <tr><td class="r">BP 0.7-3.5 Hz</td><td class="r">42–210 bpm</td><td>4</td><td>Linear</td><td>Default</td></tr>
+    <tr><td class="r">BP 0.65-4.0 Hz</td><td class="r">39–240 bpm</td><td>6</td><td>None</td><td>Wide band without detrend</td></tr>
+    <tr><td class="r">BP 0.7-2.0 Hz</td><td class="r">42–120 bpm</td><td>4</td><td>Linear</td><td>Resting subjects</td></tr>
+    <tr><td class="r">BP 0.5-4.0 Hz</td><td class="r">30–240 bpm</td><td>4</td><td>Linear</td><td>Exercise and recovery</td></tr>
+  </tbody></table></div>
+
+  <h2 id="data">Data format</h2>
+  <p>Each recording is exported as a CSV file. Header lines starting with <code>#</code> store the app version, device, camera settings, algorithm and filter preset; then one row per frame:</p>
+  <pre>t_s, frame, face,
+R_forehead, G_forehead, B_forehead, valid_forehead,
+R_cheek_l,  G_cheek_l,  B_cheek_l,  valid_cheek_l,
+R_cheek_r,  G_cheek_r,  B_cheek_r,  valid_cheek_r,
+hr_bpm, quality, snr_db, event</pre>
+
+  <h2 id="use">Intended use</h2>
+  <p>rPPG Lab is a research and wellness tool. It is not a medical device and is not intended for diagnosis or treatment. Measurements depend on lighting, motion and camera hardware; the quality index is provided to help judge each recording.</p>
 
 <style>
-.paper{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
-@media(max-width:860px){.paper{grid-template-columns:minmax(0,1fr)}}
-.status{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:light-dark(#9A6400,#F2C46B);background:light-dark(#FFF4DC,#2E2412);border:1px solid light-dark(#F0D9A6,#5A4520);padding:6px 12px;border-radius:99px;font-size:14px}
-.status i{width:8px;height:8px;border-radius:50%;background:#D08A12}
-.cite{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;font-size:15px}
-.cite p{margin:6px 0 0;color:var(--mute)}
+.cite{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin:12px 0}
+.cite p{margin:0}
+.copy{margin-top:8px;font:inherit;font-size:14px;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--link);cursor:pointer}
 </style>
-<section id="paper"><div class="wrap paper">
-  <div>
-    <span class="status"><i></i>Work in progress</span>
-    <h2 style="margin-top:14px">White paper</h2>
-    <p class="intro">A technical white paper describing the design, signal-processing pipeline, quality index and data format of rPPG Lab is in preparation. It will be linked here when available.</p>
-  </div>
-  <div class="cite">
-    <b>Provisional reference</b>
-    <p class="mono">Chierico P. rPPG Lab: a research tool for remote photoplethysmography with raw RGB data access. White paper, in preparation, 2026.</p>
-  </div>
-</div></section>
+  <h2 id="white-paper">White paper <span class="wip"><i></i>Work in progress</span></h2>
+  <p>A technical white paper describing the design, signal-processing pipeline, quality index and data format of rPPG Lab is in preparation and will be linked here when available. Until then, please cite this page:</p>
+  <div class="cite"><p>Chierico P. <i>rPPG Lab: a research tool for remote photoplethysmography with raw RGB data access.</i> White paper, in preparation; 2026. https://pietrochierico.github.io/rppg-lab/</p></div>
+<pre id="bib">@misc{chierico2026rppglab,
+  author = {Chierico, Pietro},
+  title  = {rPPG Lab: a research tool for remote photoplethysmography
+            with raw RGB data access},
+  year   = {2026},
+  note   = {White paper in preparation},
+  url    = {https://pietrochierico.github.io/rppg-lab/}
+}</pre>
+  <button class="copy" id="cp" type="button">Copy BibTeX</button>
 
 <style>
-.author{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:center}
-.av{width:84px;height:84px;border-radius:50%;background:var(--acc);color:var(--on);display:grid;place-items:center;font-size:30px;font-weight:700}
+.au{display:grid;grid-template-columns:120px minmax(0,1fr);gap:22px;align-items:center}
+.au img{width:120px;height:120px;border-radius:50%;object-fit:cover;background:var(--soft)}
+.au p{margin:4px 0}
+.ln{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:16px}
+@media(max-width:520px){.au{grid-template-columns:minmax(0,1fr)}}
 </style>
-<section id="author"><div class="wrap author">
-  <div class="av" aria-hidden="true">PC</div>
-  <div>
-    <h2>Pietro Chierico</h2>
-    <p class="intro">PhD student in Biomedical Engineering at the Universitat Politècnica de València, working on photoplethysmography, heartbeat detection and the reliability of wearable cardiovascular measurements. rPPG Lab is designed and developed by Pietro Chierico.</p>
-    <p style="margin:12px 0 0"><a href="https://pietrochierico.github.io/">pietrochierico.github.io</a></p>
+  <h2 id="author">Author</h2>
+  <div class="au">
+    <img src="https://pietrochierico.github.io/files/profile.jpg" alt="Pietro Chierico" width="120" height="120">
+    <div>
+      <p><b style="color:var(--head);font-size:19px">Pietro Chierico</b></p>
+      <p>PhD Student in Biomedical Engineering, Universitat Politècnica de València. His research focuses on photoplethysmography, signal quality assessment, beat detection and the reliability of wearable cardiovascular measurements. rPPG Lab is designed and developed by Pietro Chierico.</p>
+      <div class="ln"><a href="https://pietrochierico.github.io/">Website</a><a href="https://orcid.org/0009-0006-9076-8532">ORCID</a><a href="https://github.com/PietroChierico">GitHub</a><a href="https://www.linkedin.com/in/pietro-chierico-a94023193/">LinkedIn</a><a href="https://www.researchgate.net/profile/Pietro-Chierico-3">ResearchGate</a></div>
+    </div>
   </div>
-</div></section>
+</article>
+<aside class="toc"><b>On this page</b><a href="#screenshots">Screenshots</a><a href="#features">Key features</a><a href="#method">Pipeline</a><a href="#data">Data format</a><a href="#use">Intended use</a><a href="#white-paper">White paper</a><a href="#author">Author</a></aside>
+</div>
 
 <style>
-footer{border-top:1px solid var(--line);padding:26px 0;color:var(--mute);font-size:14px}
+footer{border-top:1px solid #e9ecef;background:var(--soft);color:var(--mute);font-size:15px}
+footer .in{max-width:1180px;margin:0 auto;padding:18px 24px;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
 </style>
-<footer><div class="wrap">© 2026 Pietro Chierico. All rights reserved. rPPG Lab is a research and wellness tool, not a medical device.</div></footer>
+<footer><div class="in"><span>© 2026 Pietro Chierico. All rights reserved.</span><span>rPPG Lab is a research and wellness tool, not a medical device.</span></div></footer>
+
+<script>
+{
+  for (const t of document.querySelectorAll('table.stack')) {
+    const hs = [...t.tHead.rows[0].cells].map(c => c.textContent);
+    for (const r of t.tBodies[0].rows) [...r.cells].forEach((c, i) => c.dataset.l = hs[i] || '');
+  }
+  const b = document.getElementById('cp');
+  b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.getElementById('bib').textContent); b.textContent = 'Copied'; }
+    catch { b.textContent = 'Select the text above to copy'; }
+    setTimeout(() => b.textContent = 'Copy BibTeX', 2000);
+  });
+}
+</script>
 </body>
 </html>
