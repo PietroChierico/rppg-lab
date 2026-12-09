@@ -8,141 +8,223 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="rPPG Lab">
-<meta name="theme-color" content="#F5F8FC">
+<meta name="theme-color" content="#05080C">
 <title>rPPG Lab – app · Pietro Chierico</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE clinical, precise, calm. IDEA a hospital monitor front panel.
-   PICTURE the live camera with the three ROIs and the pulse trace.
-   COLOUR "Clinico blu": pale blue-white, navy ink, clinical blue accent, red only for REC. TYPE Inter + JetBrains Mono.
-   LAYOUT camera left, readout right; stacked on phones. */
-:root{color-scheme:light dark;--bg:light-dark(#F5F8FC,#0B1626);--card:light-dark(#FFFFFF,#102036);--ink:light-dark(#0B1F33,#E6EEF7);--mute:light-dark(#4A6076,#8FA3B8);--line:light-dark(#DCE6F2,#22324A);--panel:light-dark(#EEF3FA,#0F1D31);--acc:light-dark(#1565C0,#5AA2F0);--on-acc:light-dark(#FFFFFF,#06121F);--rec:#E53950;--ok:#1E8E5A;--mid:#D08A12;--bad:#E53950}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE clinical, terse, instrument-like. IDEA a bedside patient monitor.
+   PICTURE camera channel with labelled ROIs + green pleth trace on a monitor grid.
+   COLOUR near-black panels, HR green, pleth green, amber/red alarm states, cyan for the camera channel. TYPE Barlow Semi Condensed labels, Barlow tabular numerics.
+   LAYOUT header strip, camera + parameter column, trace, control strip, status strip. */
+:root{--bg:#05080C;--panel:#0B1118;--panel2:#0F1720;--line:#1E2A36;--line2:#2B3A49;--ink:#DCE4EC;--mute:#7D8B99;--hr:#2EE66B;--cyan:#38D2F2;--amber:#FFB020;--red:#FF3B3B;--white:#F4F7FA}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace}
-button,select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px;cursor:pointer}
-button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 "Barlow Semi Condensed","Barlow","Arial Narrow",Arial,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-font-smoothing:antialiased}
+.num{font-family:Barlow,"Barlow Semi Condensed",Arial,sans-serif;font-variant-numeric:tabular-nums;font-weight:500}
+.lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:500}
+button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:2px;min-height:44px;padding:0 14px;cursor:pointer}
+select{appearance:none;-webkit-appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 15px) 19px,calc(100% - 10px) 19px;background-size:5px 5px;background-repeat:no-repeat}
+button:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+button:disabled,select:disabled{opacity:.4;cursor:not-allowed}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-header{background:var(--card);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:14px max(4vw,16px);border-bottom:1px solid var(--line)}
-header h1{margin:0;font-size:20px;font-weight:600}header span{color:var(--mute);font-size:13px}
+.top{display:flex;align-items:stretch;border-bottom:1px solid var(--line);background:var(--panel)}
+.top>div{padding:8px 14px;display:flex;align-items:center;gap:10px;border-right:1px solid var(--line)}
+.top .brand{font-weight:600;font-size:17px;letter-spacing:.04em;color:var(--white)}
+.top .brand b{color:var(--cyan);font-weight:600}
+.top .grow{flex:1;border-right:0}
+.top .clock{border-right:0;border-left:1px solid var(--line)}
+.state{font-weight:600;letter-spacing:.08em;font-size:13px;padding:3px 8px;border:1px solid var(--line2);color:var(--mute)}
+.state.live{color:var(--hr);border-color:#1f5f37}
+.state.rec{color:#fff;background:var(--red);border-color:var(--red);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.55}}
+@media(max-width:620px){.top .hide-s{display:none}}
 </style>
-<header><h1>rPPG Lab</h1><span>v0.1 · remote photoplethysmography research tool</span></header>
+<header class="top">
+  <div class="brand">r<b>PPG</b> LAB</div>
+  <div class="hide-s"><span class="lbl">Mode</span><span>Research</span></div>
+  <div class="grow"><span class="state" id="mode">STANDBY</span><span class="num" id="rectime" style="display:none">00:00</span></div>
+  <div class="clock"><span class="num" id="clock">--:--:--</span></div>
+</header>
 
 <style>
-main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px;padding:20px max(4vw,16px);max-width:1240px;margin:0 auto}
-@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
-.cam{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:72vh;margin:0 auto;width:100%}
-@media(min-width:821px){.cam{aspect-ratio:4/3}}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.cell{background:var(--bg);position:relative}
+.cam{aspect-ratio:4/3;max-height:68vh;width:100%;background:#000;position:relative;overflow:hidden}
+@media(max-width:860px){.cam{aspect-ratio:3/4;max-height:58vh}}
 .cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
-.cam .start{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;color:#fff;padding:20px}
-.cam .start p{margin:0;color:#c9ccd1;font-size:15px;max-width:30ch}
-.cam .start button{background:#1565C0;color:#fff;border:0;font-weight:600;padding:0 22px}
-.recdot{position:absolute;top:12px;left:12px;display:none;align-items:center;gap:8px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;padding:4px 10px;border-radius:99px}
-.recdot i{width:10px;height:10px;border-radius:50%;background:var(--rec)}
-.hint{position:absolute;bottom:10px;left:10px;right:10px;text-align:center;color:#fff;font-size:13px;text-shadow:0 1px 2px #000}
+.ch{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:6px 10px;background:linear-gradient(rgba(0,0,0,.65),transparent);pointer-events:none}
+.ch .lbl{color:var(--cyan)}
+.hint{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:13px;color:#111;background:var(--amber);display:none}
+.start{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;background:#000}
+.start p{margin:0;color:var(--mute);max-width:34ch}
+.start button{background:var(--cyan);color:#001018;border-color:var(--cyan);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.err{color:var(--red)!important}
 </style>
-<main>
-<section>
-  <div class="cam" id="cam">
-    <canvas id="view"></canvas>
-    <div class="recdot" id="recdot"><i></i><span class="mono" id="rectime">00:00</span></div>
-    <div class="hint" id="hint"></div>
-    <div class="start" id="start">
-      <p>Front camera, face inside the oval, even light from the front. Video is processed on this device and never saved.</p>
-      <button id="btnStart">Start camera</button>
-      <p id="camErr" style="color:#ff9aa5"></p>
+<main class="grid">
+  <section class="cell">
+    <div class="cam">
+      <canvas id="view"></canvas>
+      <div class="ch"><span class="lbl">CAM · Front</span><span class="lbl" id="roiLegend">ROI FH · RC · LC</span></div>
+      <div class="hint" id="hint"></div>
+      <div class="start" id="start">
+        <span class="lbl" style="color:var(--cyan)">Camera channel</span>
+        <p>Face inside the oval, even light from the front, hold still. Video is processed on this device and never stored.</p>
+        <button id="btnStart">Start acquisition</button>
+        <p id="camErr" class="err"></p>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
 <style>
-.panel{display:flex;flex-direction:column;gap:16px}
-.hr{display:flex;align-items:baseline;gap:10px}
-.hr b{font:600 clamp(56px,9vw,84px)/1 "JetBrains Mono",ui-monospace,monospace;letter-spacing:-.02em;color:var(--acc)}
-.hr span{color:var(--mute);font-size:18px}
-.q{display:grid;gap:6px}.q .row{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
-.bar{height:10px;border-radius:99px;background:var(--panel);overflow:hidden;border:1px solid var(--line)}
-.bar i{display:block;height:100%;width:0;background:var(--bad);transition:width .4s}
-.fig{position:relative;height:130px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
-.fig canvas{position:absolute;inset:0;width:100%;height:100%}
-.fig small{position:absolute;top:6px;left:10px;color:var(--mute);font-size:12px}
-.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.ctl label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
-.note{font-size:13px;color:var(--mute);margin:-6px 0 0}
-.act{display:flex;gap:10px;flex-wrap:wrap}
-#btnRec{background:var(--acc);color:var(--on-acc);border-color:var(--acc);font-weight:600;flex:1}
-#btnRec.on{background:var(--rec);border-color:var(--rec);color:#fff}
-#btnEvt{flex:1}
-.stat{font-size:13px;color:var(--mute)}
+.params{display:grid;grid-template-rows:auto auto 1fr;gap:1px;background:var(--line);height:100%}
+.tile{background:var(--panel);padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:start}
+.tile .lbl.k{grid-column:1}
+.tile .unit{grid-column:2;justify-self:end;font-size:13px;color:var(--mute)}
+.big{grid-column:1/-1;font-size:clamp(84px,12vw,128px);line-height:.9;color:var(--hr);letter-spacing:-.02em}
+.mid{font-size:clamp(40px,5.4vw,56px);line-height:1}
+.lims{grid-column:2;grid-row:2;align-self:end;justify-self:end;font-size:12px;color:var(--mute);text-align:right;line-height:1.25}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
+.seg{grid-column:1/-1;display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:6px}
+.seg i{height:10px;background:#16202a}
+.seg i.on{background:var(--hr)}.seg.mid i.on{background:var(--amber)}.seg.low i.on{background:var(--red)}
+.cfg{background:var(--panel);padding:10px 14px;display:grid;gap:8px;align-content:start}
+.cfg label{display:grid;gap:4px}
+.cfg small{color:var(--mute);font-size:13px}
 </style>
-<section class="panel">
-  <div class="hr"><b id="hr">--</b><span>bpm</span></div>
-  <div class="q">
-    <div class="row"><span>Signal quality</span><span class="mono" id="qtxt">-- / 100 · SNR -- dB</span></div>
-    <div class="bar"><i id="qbar"></i></div>
-  </div>
-  <div class="fig"><canvas id="wave"></canvas><small>rPPG, filtered · last 10 s</small></div>
-  <div class="ctl">
-    <label>Algorithm<select id="selAlgo"></select></label>
-    <label>Filter preset (locked)<select id="selPre"></select></label>
-  </div>
-  <p class="note" id="preNote"></p>
-  <div class="act">
-    <button id="btnRec" disabled>Start recording</button>
-    <button id="btnEvt" disabled>Event marker</button>
-  </div>
-  <div class="stat mono" id="stat">camera off</div>
-</section>
+  <section class="cell params">
+    <div class="tile">
+      <span class="lbl k" style="color:var(--hr)">HR · rPPG</span><span class="unit">bpm</span>
+      <span class="big num" id="hr">--</span>
+      <span class="lims">window 10 s<br>update 1 s</span>
+    </div>
+    <div class="two">
+      <div class="tile"><span class="lbl k">SQI</span><span class="unit">/100</span><span class="mid num" id="sqi">--</span>
+        <div class="seg" id="seg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+      <div class="tile"><span class="lbl k">SNR</span><span class="unit">dB</span><span class="mid num" id="snr">--</span><span style="grid-column:1/-1;font-size:13px;color:var(--mute)" id="qtxt">signal quality</span></div>
+    </div>
+    <div class="cfg">
+      <label><span class="lbl">Algorithm</span><select id="selAlgo"></select></label>
+      <label><span class="lbl">Band-pass filter · locked</span><select id="selPre"></select></label>
+      <small id="preNote"></small>
+      <div style="display:none"><i id="qbar"></i></div>
+    </div>
+  </section>
 </main>
 
 <style>
-.sessions{max-width:1240px;margin:0 auto;padding:4px max(4vw,16px) 24px}
-.sessions h2{font-size:18px;margin:8px 0 10px;font-weight:600}
-.sessions ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.sessions li{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
-.sessions li div{font-size:14px}.sessions li em{font-style:normal;color:var(--mute)}
-.sessions .empty{color:var(--mute);font-size:14px;padding:10px 0}
-footer{border-top:1px solid var(--line);padding:16px max(4vw,16px);color:var(--mute);font-size:13px}
+.trace{position:relative;height:clamp(140px,22vh,210px);background:#020406;border-bottom:1px solid var(--line)}
+.trace canvas{position:absolute;inset:0;width:100%;height:100%}
+.trace .lbl{position:absolute;top:6px;left:10px;color:var(--hr)}
+.trace .sc{position:absolute;top:6px;right:10px;font-size:12px;color:var(--mute)}
 </style>
-<section class="sessions">
-  <h2>Recordings in this session</h2>
-  <ul id="list"><li class="empty">No recordings yet. Press Start recording, then Stop: the CSV can be downloaded or shared.</li></ul>
+<section class="trace"><canvas id="wave"></canvas><span class="lbl">Pleth · rPPG filtered</span><span class="sc num">10 s</span></section>
+
+<style>
+.ctl{display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.ctl button{flex:1 1 160px;border:0;border-radius:0;background:var(--panel);font-weight:600;letter-spacing:.06em;text-transform:uppercase;min-height:52px}
+.ctl button:hover:not(:disabled){background:var(--panel2)}
+#btnRec::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:10px;vertical-align:0}
+#btnRec.on{background:var(--red);color:#fff}#btnRec.on::before{background:#fff;border-radius:0}
+</style>
+<nav class="ctl">
+  <button id="btnRec" disabled>Record</button>
+  <button id="btnEvt" disabled>Event mark</button>
+</nav>
+
+<style>
+.log{padding:10px 14px 4px}
+.log h2{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:500}
+.log ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.log li{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.log li .num{color:var(--white)}.log li em{font-style:normal;color:var(--mute);font-size:14px}
+.log .acts{display:flex;gap:6px}.log .acts button{min-height:38px;font-size:14px}
+.log .empty{color:var(--mute);font-size:14px}
+.foot{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--line);background:var(--panel);font-size:13px;color:var(--mute)}
+.foot a{color:var(--mute)}
+</style>
+<section class="log">
+  <h2>Recordings · this session</h2>
+  <ul id="list"><li class="empty">No recordings. Press Record, then stop to export the CSV.</li></ul>
 </section>
-<footer><a href="../" style="color:inherit">About rPPG Lab</a> · © 2026 Pietro Chierico. All rights reserved. For research and wellness purposes only. Not a medical device. All processing happens on this device; no video is stored or sent. CSV format is compatible with analyze.py of the desktop prototype.</footer>
+<footer class="foot">
+  <span class="num" id="stat">camera off</span>
+  <span>Research use only · not a medical device · <a href="../">About</a> · © 2026 Pietro Chierico</span>
+</footer>
+<div id="recdot" hidden></div>
 
 <script src="dsp.js"></script>
 <script>
 {
-const VERSION = "0.1.0", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
+const VERSION = "0.3.0", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
 const LAYOUT = { forehead: [0.30, 0.08, 0.70, 0.22], cheek_l: [0.15, 0.50, 0.38, 0.70], cheek_r: [0.62, 0.50, 0.85, 0.70] };
-const COLORS = { forehead: "#00c8ff", cheek_l: "#2bd46a", cheek_r: "#ff8a1f" };
+const TAG = { forehead: "FH", cheek_l: "RC", cheek_r: "LC" }; // subject anatomy: image-left = right cheek
 const $ = id => document.getElementById(id);
 const view = $("view"), vctx = view.getContext("2d", { willReadFrequently: true });
 const video = document.createElement("video");
 video.setAttribute("playsinline", ""); video.muted = true;
 
 let track = null, running = false, frameIdx = 0, lastProc = 0, prevThumb = null;
-let buf = [];            // {t, rgb:[r,g,b], valid, motion}
+let buf = [];
 let state = { hr: NaN, q: 0, snr: NaN, filt: null };
 let rec = null, sessions = [], pendingEvent = "";
+// ---- face tracking (MediaPipe Face Landmarker, falls back to a fixed guide) ----
+const QS = new URLSearchParams(location.search);
+const MP = QS.get("mp") || "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0";
+const MODEL = QS.get("model") || "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+let landmarker = null, trackMode = "loading", lm = null, lmT = -1, smooth = null, prevNose = null, faceSeen = false;
+const DOTS = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,
+  33,133,159,145,362,263,386,374,1,4,5,195,61,291,0,17,105,334,70,300,205,425,50,280];
+async function initFace() {
+  try {
+    const { FaceLandmarker, FilesetResolver } = await import(MP + "/vision_bundle.mjs");
+    const files = await FilesetResolver.forVisionTasks(MP + "/wasm");
+    const opts = d => ({ baseOptions: { modelAssetPath: MODEL, delegate: d }, runningMode: "VIDEO", numFaces: 1 });
+    try { landmarker = await FaceLandmarker.createFromOptions(files, opts("GPU")); }
+    catch { landmarker = await FaceLandmarker.createFromOptions(files, opts("CPU")); }
+    trackMode = "landmarks";
+  } catch (e) { console.warn("face landmarker unavailable", e); trackMode = "fixed"; }
+  setLegend();
+}
+function setLegend() {
+  $("roiLegend").textContent = trackMode === "landmarks" ? "FACE TRACKING · MEDIAPIPE" : trackMode === "loading" ? "FACE MODEL · LOADING" : "FIXED GUIDE · ROI FH RC LC";
+}
+initFace();
+function lmRois(W, H) {
+  const P = i => [lm[i].x * W, lm[i].y * H];
+  const fw = Math.hypot(P(454)[0] - P(234)[0], P(454)[1] - P(234)[1]);
+  const top = P(10), brow = Math.max(P(105)[1], P(334)[1]) < top[1] ? P(105) : P(105);
+  const browY = Math.min(P(105)[1], P(334)[1]);
+  const fx0 = Math.min(P(109)[0], P(338)[0]), fx1 = Math.max(P(109)[0], P(338)[0]);
+  const fy0 = top[1] + 0.30 * (browY - top[1]), fy1 = browY - 0.12 * (browY - top[1]);
+  const cw = 0.17 * fw, chh = 0.15 * fw;
+  const a = P(205), b = P(425), L = a[0] < b[0] ? a : b, Rr = a[0] < b[0] ? b : a;
+  const r = { forehead: [fx0 + 0.12 * (fx1 - fx0), fy0, 0.76 * (fx1 - fx0), Math.max(6, fy1 - fy0)],
+    cheek_l: [L[0] - cw / 2, L[1] - chh / 2, cw, chh], cheek_r: [Rr[0] - cw / 2, Rr[1] - chh / 2, cw, chh] };
+  if (!smooth) smooth = r;
+  for (const n of ROI_NAMES) smooth[n] = smooth[n].map((v, i) => 0.55 * v + 0.45 * r[n][i]);
+  const out = {}; for (const n of ROI_NAMES) out[n] = smooth[n].map(Math.round);
+  const nose = P(1), mv = prevNose ? Math.hypot(nose[0] - prevNose[0], nose[1] - prevNose[1]) / fw : 0; prevNose = nose;
+  return { R: out, motion: mv };
+}
 
-for (const a of Object.keys(DSP.ALGORITHMS)) $("selAlgo").add(new Option(a + (a === "POS" ? " (default)" : ""), a));
-for (const p of Object.keys(DSP.PRESETS)) $("selPre").add(new Option(p + (p === DSP.DEFAULT_PRESET ? " (default)" : ""), p));
+for (const a of Object.keys(DSP.ALGORITHMS)) $("selAlgo").add(new Option(a + (a === "POS" ? "  (default)" : ""), a));
+for (const p of Object.keys(DSP.PRESETS)) $("selPre").add(new Option(p + (p === DSP.DEFAULT_PRESET ? "  (default)" : ""), p));
 const showNote = () => $("preNote").textContent = DSP.PRESETS[$("selPre").value].note;
 $("selPre").onchange = showNote; showNote();
 
-function faceBox(W, H) {
-  const fw = (H > W ? 0.56 : 0.34) * W, fh = fw * 1.32;
-  return [W / 2 - fw / 2, H * 0.47 - fh / 2, fw, fh];
-}
+const pad = n => String(n).padStart(2, "0");
+setInterval(() => { const d = new Date(); $("clock").textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }, 500);
+function setMode(m) { const e = $("mode"); e.textContent = m; e.className = "state" + (m === "LIVE" ? " live" : m === "REC" ? " rec" : ""); $("rectime").style.display = m === "REC" ? "" : "none"; }
+
+function faceBox(W, H) { const fw = (H > W ? 0.56 : 0.34) * W, fh = fw * 1.32; return [W / 2 - fw / 2, H * 0.47 - fh / 2, fw, fh]; }
 function rois(W, H) {
   const [x, y, w, h] = faceBox(W, H), r = {};
   for (const n of ROI_NAMES) { const [a, b, c, d] = LAYOUT[n]; r[n] = [Math.round(x + a * w), Math.round(y + b * h), Math.round((c - a) * w), Math.round((d - b) * h)]; }
@@ -175,9 +257,15 @@ function onFrame(now) {
     if (view.width !== W) { view.width = W; view.height = H; }
     vctx.drawImage(video, 0, 0, W, H);
     frameIdx++;
-    const R = rois(W, H), means = {};
-    for (const n of ROI_NAMES) means[n] = roiMean(...R[n]);
-    const mot = motionScore(W, H);
+    let R = null, mot = 0;
+    if (landmarker) {
+      const ts = Math.max(now, lmT + 1); lmT = ts;
+      try { const res = landmarker.detectForVideo(video, ts); lm = res.faceLandmarks && res.faceLandmarks[0] || null; } catch { lm = null; }
+      faceSeen = !!lm;
+      if (lm) { const o = lmRois(W, H); R = o.R; mot = o.motion; } else { smooth = null; prevNose = null; }
+    } else { R = rois(W, H); mot = motionScore(W, H); faceSeen = true; }
+    const means = {};
+    for (const n of ROI_NAMES) means[n] = R ? roiMean(...R[n].map((v, i) => i < 2 ? Math.max(0, v) : Math.max(2, v))) : [NaN, NaN, NaN, 0];
     const ok = ROI_NAMES.filter(n => !isNaN(means[n][0]));
     const valid = ROI_NAMES.reduce((s, n) => s + means[n][3], 0) / 3;
     const t = now / 1000;
@@ -190,9 +278,10 @@ function onFrame(now) {
         ...ROI_NAMES.flatMap(n => [...means[n].slice(0, 3).map(v => v.toFixed(4)), means[n][3].toFixed(3)]),
         state.hr.toFixed(2), state.q.toFixed(1), state.snr.toFixed(2), pendingEvent]);
       pendingEvent = "";
-      const s = Math.floor(t - rec.t0); $("rectime").textContent = String(s / 60 | 0).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      const s = Math.floor(t - rec.t0); $("rectime").textContent = pad(s / 60 | 0) + ":" + pad(s % 60);
     }
     drawOverlay(W, H, R);
+    if (!faceSeen) { $("hint").textContent = "No face detected"; $("hint").style.display = "block"; }
   }
   schedule();
 }
@@ -202,16 +291,37 @@ function schedule() {
 }
 
 function drawOverlay(W, H, R) {
-  const [x, y, w, h] = faceBox(W, H);
-  vctx.lineWidth = Math.max(2, W / 320);
-  vctx.strokeStyle = "rgba(255,255,255,.9)"; vctx.setLineDash([10, 8]);
-  vctx.beginPath(); vctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI); vctx.stroke();
-  vctx.setLineDash([]);
-  for (const n of ROI_NAMES) { vctx.strokeStyle = COLORS[n]; vctx.strokeRect(...R[n]); }
+  const lw = Math.max(2, W / 320);
+  vctx.lineWidth = lw;
+  if (!landmarker) {
+    const [x, y, w, h] = faceBox(W, H);
+    vctx.strokeStyle = "rgba(56,210,242,.55)"; vctx.setLineDash([6, 6]);
+    vctx.beginPath(); vctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI); vctx.stroke();
+    vctx.setLineDash([]);
+  } else if (lm) {
+    vctx.fillStyle = "rgba(56,210,242,.75)"; const rr = Math.max(1.2, W / 420);
+    for (const i of DOTS) { vctx.beginPath(); vctx.arc(lm[i].x * W, lm[i].y * H, rr, 0, 6.2832); vctx.fill(); }
+  }
+  if (!R) return;
+  vctx.strokeStyle = "#38D2F2";
+  const fs = Math.max(11, Math.round(W / 46));
+  for (const n of ROI_NAMES) {
+    const [rx, ry, rw, rh] = R[n], c = Math.min(rw, rh) * 0.28;
+    vctx.beginPath();
+    for (const [px, py, sx, sy] of [[rx, ry, 1, 1], [rx + rw, ry, -1, 1], [rx, ry + rh, 1, -1], [rx + rw, ry + rh, -1, -1]]) {
+      vctx.moveTo(px + sx * c, py); vctx.lineTo(px, py); vctx.lineTo(px, py + sy * c);
+    }
+    vctx.stroke();
+    // label drawn un-mirrored
+    vctx.save(); vctx.translate(W, 0); vctx.scale(-1, 1);
+    vctx.font = `600 ${fs}px "Barlow Semi Condensed", Arial, sans-serif`; vctx.fillStyle = "#38D2F2";
+    vctx.fillText(TAG[n], W - (rx + rw), n === "forehead" ? ry - 6 : ry + rh + fs + 2);
+    vctx.restore();
+  }
 }
 
 function process() {
-  if (buf.length < 4 * DSP.FS) return;
+  if (buf.length < 40) return;
   const t = buf.map(b => b.t), tEnd = t[t.length - 1];
   const w = buf.filter(b => b.t >= tEnd - WIN);
   if (w[w.length - 1].t - w[0].t < 4) return;
@@ -226,11 +336,17 @@ function process() {
 }
 
 function render(motion, g) {
-  $("hr").textContent = isFinite(state.hr) ? state.hr.toFixed(0) : "--";
-  $("qtxt").textContent = `${state.q.toFixed(0)} / 100 · SNR ${isFinite(state.snr) ? state.snr.toFixed(1) : "--"} dB`;
-  const bar = $("qbar"); bar.style.width = state.q.toFixed(0) + "%";
-  bar.style.background = state.q >= 60 ? "var(--ok)" : state.q >= 30 ? "var(--mid)" : "var(--bad)";
-  $("hint").textContent = g < 40 ? "Too dark: add light from the front" : g > 230 ? "Too bright / saturated" : motion > 0.03 ? "Hold still" : "";
+  const good = state.q >= 30;
+  $("hr").textContent = isFinite(state.hr) && good ? state.hr.toFixed(0) : "--";
+  $("hr").style.opacity = isFinite(state.hr) && state.q < 60 ? ".6" : "1";
+  $("sqi").textContent = state.q.toFixed(0);
+  $("snr").textContent = isFinite(state.snr) ? state.snr.toFixed(1) : "--";
+  $("qtxt").textContent = state.q >= 60 ? "signal good" : state.q >= 30 ? "signal uncertain" : "signal poor";
+  const seg = $("seg"), n = Math.round(state.q / 10);
+  seg.className = "seg" + (state.q >= 60 ? "" : state.q >= 30 ? " mid" : " low");
+  [...seg.children].forEach((e, i) => e.classList.toggle("on", i < n));
+  const msg = g < 40 ? "Low light · add frontal light" : g > 230 ? "Saturated · reduce light" : motion > 0.03 ? "Motion · hold still" : "";
+  $("hint").textContent = msg; $("hint").style.display = msg ? "block" : "none";
   drawWave();
 }
 
@@ -238,10 +354,13 @@ function drawWave() {
   const c = $("wave"), dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
   c.width = W * dpr; c.height = H * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr);
   x.clearRect(0, 0, W, H);
+  x.strokeStyle = "#0E1A14"; x.lineWidth = 1;
+  for (let i = 1; i < 10; i++) { const px = Math.round(i * W / 10) + .5; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H); x.stroke(); }
+  for (let j = 1; j < 4; j++) { const py = Math.round(j * H / 4) + .5; x.beginPath(); x.moveTo(0, py); x.lineTo(W, py); x.stroke(); }
   const s = state.filt; if (!s || s.length < 3) return;
   let m = 0; for (const v of s) m += v; m /= s.length; let a = 1e-9; for (const v of s) a = Math.max(a, Math.abs(v - m));
-  x.strokeStyle = getComputedStyle($("hr")).color; x.lineWidth = 1.8; x.beginPath();
-  s.forEach((v, i) => { const px = i / (s.length - 1) * W, py = H / 2 + 12 - (v - m) / a * (H / 2 - 22); i ? x.lineTo(px, py) : x.moveTo(px, py); });
+  x.strokeStyle = "#2EE66B"; x.lineWidth = 2; x.lineJoin = "round"; x.beginPath();
+  s.forEach((v, i) => { const px = i / (s.length - 1) * W, py = H / 2 + 8 - (v - m) / a * (H / 2 - 22); i ? x.lineTo(px, py) : x.moveTo(px, py); });
   x.stroke();
 }
 
@@ -250,12 +369,10 @@ async function startCam() {
   try {
     const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
     track = st.getVideoTracks()[0]; video.srcObject = st; await video.play();
-    running = true; $("start").style.display = "none"; $("btnRec").disabled = false;
-    schedule();
-    setTimeout(lockCamera, 2500);
-    statLine("");
+    running = true; $("start").style.display = "none"; $("btnRec").disabled = false; setMode("LIVE");
+    schedule(); setTimeout(lockCamera, 2500); statLine();
   } catch (e) {
-    $("camErr").textContent = "Camera not available: " + (e && e.name ? e.name : e) + ". Open the page over https or from a local file, and allow camera access.";
+    $("camErr").textContent = "Camera not available (" + (e && e.name ? e.name : e) + "). Open over https and allow camera access.";
   }
 }
 let lockMsg = "auto exposure";
@@ -265,13 +382,13 @@ async function lockCamera() {
     if (cap.exposureMode && cap.exposureMode.includes("manual")) adv.push({ exposureMode: "manual" });
     if (cap.whiteBalanceMode && cap.whiteBalanceMode.includes("manual")) adv.push({ whiteBalanceMode: "manual" });
     if (adv.length) { await track.applyConstraints({ advanced: adv }); lockMsg = "exposure/WB locked"; }
-    else lockMsg = "exposure lock not supported";
+    else lockMsg = "exposure lock n/a";
   } catch { lockMsg = "exposure lock failed"; }
 }
 function statLine() {
   if (!track) return;
   const s = track.getSettings();
-  $("stat").textContent = `${s.width}×${s.height} · ${s.frameRate ? s.frameRate.toFixed(0) : "?"} fps · ${lockMsg}`;
+  $("stat").textContent = `CAM ${s.width}×${s.height} · ${s.frameRate ? s.frameRate.toFixed(0) : "?"} fps · ${lockMsg} · face ${trackMode} · fs ${DSP.FS} Hz · v${VERSION}`;
 }
 setInterval(statLine, 2000);
 
@@ -285,36 +402,33 @@ function csvText(r) {
 $("btnStart").onclick = startCam;
 $("btnRec").onclick = () => {
   if (!rec) {
-    const d = new Date(), p = n => String(n).padStart(2, "0");
+    const d = new Date();
     rec = { t0: null, rows: [], algo: $("selAlgo").value, pre: $("selPre").value, events: 0,
-      created: d.toLocaleString(), name: `rppg_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.csv` };
-    $("btnRec").textContent = "Stop recording"; $("btnRec").classList.add("on");
-    $("btnEvt").disabled = false; $("selAlgo").disabled = $("selPre").disabled = true;
-    $("recdot").style.display = "flex";
+      created: d.toLocaleString(), name: `rppg_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.csv` };
+    $("btnRec").textContent = "Stop"; $("btnRec").classList.add("on");
+    $("btnEvt").disabled = false; $("selAlgo").disabled = $("selPre").disabled = true; setMode("REC");
   } else {
     sessions.unshift(rec); rec = null; renderList();
-    $("btnRec").textContent = "Start recording"; $("btnRec").classList.remove("on");
-    $("btnEvt").disabled = true; $("selAlgo").disabled = $("selPre").disabled = false;
-    $("recdot").style.display = "none";
+    $("btnRec").textContent = "Record"; $("btnRec").classList.remove("on");
+    $("btnEvt").disabled = true; $("selAlgo").disabled = $("selPre").disabled = false; setMode("LIVE");
   }
 };
-$("btnEvt").onclick = () => { if (rec) { rec.events++; pendingEvent = "E" + rec.events; $("btnEvt").textContent = `Event marker (E${rec.events})`; } };
+$("btnEvt").onclick = () => { if (rec) { rec.events++; pendingEvent = "E" + rec.events; $("btnEvt").textContent = `Event mark · E${rec.events}`; } };
 
 function renderList() {
   const ul = $("list"); ul.textContent = "";
-  sessions.forEach((s, i) => {
+  sessions.forEach(s => {
     const li = document.createElement("li"), dur = s.rows.length ? s.rows[s.rows.length - 1][0] : 0;
     const info = document.createElement("div");
-    info.innerHTML = `<span class="mono"></span><br><em></em>`;
-    info.children[0].textContent = s.name;
-    info.children[2].textContent = `${(+dur).toFixed(0)} s · ${s.rows.length} frames · ${s.algo} · ${s.pre} · ${s.events} events`;
-    const acts = document.createElement("div"); acts.className = "act";
-    const dl = document.createElement("button"); dl.textContent = "Download CSV"; dl.onclick = () => download(s);
-    acts.append(dl);
+    const a = document.createElement("span"); a.className = "num"; a.textContent = s.name;
+    const b = document.createElement("em"); b.textContent = `  ${(+dur).toFixed(0)} s · ${s.rows.length} frames · ${s.algo} · ${s.pre} · ${s.events} events`;
+    info.append(a, b);
+    const acts = document.createElement("div"); acts.className = "acts";
+    const dl = document.createElement("button"); dl.textContent = "Download CSV"; dl.onclick = () => download(s); acts.append(dl);
     if (navigator.canShare) { const sh = document.createElement("button"); sh.textContent = "Share"; sh.onclick = () => share(s); acts.append(sh); }
     li.append(info, acts); ul.append(li);
   });
-  $("btnEvt").textContent = "Event marker";
+  $("btnEvt").textContent = "Event mark";
 }
 function download(s) {
   const url = URL.createObjectURL(new Blob([csvText(s)], { type: "text/csv" }));
@@ -325,6 +439,7 @@ async function share(s) {
   const f = new File([csvText(s)], s.name, { type: "text/csv" });
   try { if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: s.name }); else download(s); } catch { }
 }
+drawWave();
 }
 </script>
 </body>
