@@ -93,7 +93,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 .hrv small{font-size:18px;color:var(--mute);margin-left:6px;letter-spacing:0}
 .qual{text-align:right;font-size:14px;color:var(--mute);line-height:1.5}
 .qual b{font-size:15px}
-.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
 .kv>div{padding:10px 16px;border-right:1px solid var(--line)}.kv>div:last-child{border-right:0}
 .kv .v{font-size:26px;font-weight:500;display:block;margin-top:2px}
 .bar{height:6px;background:#EEF1F4;border-radius:3px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--bad);transition:width .4s}
@@ -111,6 +111,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
       <div><span class="lbl">SQI</span><span class="v num" id="sqi">--</span><div class="bar"><i id="qbar"></i></div></div>
       <div><span class="lbl">SNR (dB)</span><span class="v num" id="snr">--</span></div>
       <div><span class="lbl">Face</span><span class="v num" id="faceTxt" style="font-size:18px;margin-top:8px">—</span></div>
+      <div><span class="lbl">Ref · H10</span><span class="v num" id="refHr">--</span><span class="num" id="refInfo" style="font-size:12px;color:var(--mute)">not connected</span></div>
     </div>
     <div class="cfg">
       <label><span class="lbl">Algorithm</span><select id="selAlgo"></select></label>
@@ -148,7 +149,9 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 <div class="ctl">
   <button id="btnRec" disabled>Record</button>
   <button id="btnEvt" disabled>Event mark</button>
+  <button id="btnRef">Connect Polar H10</button>
 </div>
+<p id="refNote" style="margin:-4px 0 0;font-size:13px;color:var(--mute)"></p>
 <section class="panel log">
   <div class="ph"><span>Recordings · this session</span><em>CSV · session report</em></div>
   <ul id="list"><li class="empty">No recordings yet. Press Record, then Stop: the CSV and a session report become available here.</li></ul>
@@ -191,7 +194,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 <script src="dsp.js"></script>
 <script>
 {
-const VERSION = "0.4.0", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
+const VERSION = "0.5.0", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
 const LAYOUT = { forehead: [0.30, 0.08, 0.70, 0.22], cheek_l: [0.15, 0.50, 0.38, 0.70], cheek_r: [0.62, 0.50, 0.85, 0.70] };
 const TAG = { forehead: "FH", cheek_l: "RC", cheek_r: "LC" }; // subject anatomy: image-left = right cheek
 const F_LO = 0.6, F_HI = 3.6, NBINS = 96, SPEC_SEC = 60;       // spectrogram band 36–216 bpm
@@ -302,7 +305,7 @@ function onFrame(now) {
       if (rec.t0 === null) rec.t0 = t;
       rec.rows.push([(t - rec.t0).toFixed(4), frameIdx, ok.length === 3 ? 1 : 0,
         ...ROI_NAMES.flatMap(n => [...means[n].slice(0, 3).map(v => v.toFixed(4)), means[n][3].toFixed(3)]),
-        state.hr.toFixed(2), state.q.toFixed(1), state.snr.toFixed(2), pendingEvent]);
+        state.hr.toFixed(2), state.q.toFixed(1), state.snr.toFixed(2), ref && t - ref.last < 3 ? ref.hr : "", pendingEvent]);
       if (pendingEvent) rec.eventList.push([t - rec.t0, pendingEvent]);
       pendingEvent = "";
       const s = Math.floor(t - rec.t0); $("rectime").textContent = pad(s / 60 | 0) + ":" + pad(s % 60);
@@ -371,7 +374,7 @@ function process(tNow) {
   const validRatio = Math.min(1, (w.reduce((s, b) => s + b.valid, 0) / w.length) / 0.8);
   const q = DSP.qualityIndex(out.snr, motion, g > 40 && g < 230, validRatio);
   state = { hr: out.hr, q, snr: out.snr, filt: out.filt };
-  const entry = { t: tNow, hr: out.hr, q, snr: out.snr, col: psdColumn(sp.f, sp.p) };
+  const entry = { t: tNow, hr: out.hr, q, snr: out.snr, ref: refWindowHr(tNow), col: psdColumn(sp.f, sp.p) };
   hist.push(entry); while (hist.length && hist[0].t < tNow - SPEC_SEC) hist.shift();
   if (rec && rec.t0 !== null) rec.hist.push({ ...entry, t: tNow - rec.t0 });
   render(motion, g);
@@ -477,11 +480,79 @@ function statLine() {
 }
 setInterval(statLine, 2000);
 
+// ---- reference: Polar H10 over Web Bluetooth (standard HR service + optional raw ECG via Polar PMD) ----
+const PMD_SVC = "fb005c80-02e7-f387-1cad-8acd2d8df0c8", PMD_CP = "fb005c81-02e7-f387-1cad-8acd2d8df0c8", PMD_DATA = "fb005c82-02e7-f387-1cad-8acd2d8df0c8";
+let ref = null;   // {dev, name, hr, beats:[{t, rr}], ecg:boolean}
+if (!navigator.bluetooth) {
+  $("btnRef").disabled = true;
+  $("refNote").textContent = "Reference strap: Web Bluetooth not available in this browser. Use Chrome or Edge on Windows/macOS/Android; on iPhone use the Bluefy browser.";
+}
+const nowS = () => performance.now() / 1000;
+function parseHR(dv) {
+  const fl = dv.getUint8(0); let i = 1, hr;
+  if (fl & 1) { hr = dv.getUint16(i, true); i += 2; } else { hr = dv.getUint8(i); i += 1; }
+  if (fl & 8) i += 2;
+  const rr = []; if (fl & 16) for (; i + 1 < dv.byteLength; i += 2) rr.push(dv.getUint16(i, true) / 1024 * 1000);
+  return { hr, rr };
+}
+async function connectRef() {
+  try {
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: "Polar" }], optionalServices: ["heart_rate", PMD_SVC] });
+    $("refInfo").textContent = "connecting…";
+    const gatt = await dev.gatt.connect();
+    const ch = await (await gatt.getPrimaryService("heart_rate")).getCharacteristic("heart_rate_measurement");
+    ref = { dev, name: dev.name || "Polar", hr: NaN, last: 0, beats: [], ecg: false };
+    ch.addEventListener("characteristicvaluechanged", e => {
+      const t = nowS(), m = parseHR(e.target.value);
+      ref.hr = m.hr; ref.last = t;
+      for (const rr of m.rr) { ref.beats.push({ t, rr }); if (rec && rec.t0 !== null) rec.refRows.push([(t - rec.t0).toFixed(3), m.hr, rr.toFixed(1)]); }
+      if (!m.rr.length && rec && rec.t0 !== null) rec.refRows.push([(t - rec.t0).toFixed(3), m.hr, ""]);
+      while (ref.beats.length && ref.beats[0].t < t - 30) ref.beats.shift();
+    });
+    await ch.startNotifications();
+    dev.addEventListener("gattserverdisconnected", () => { $("refInfo").textContent = "disconnected"; $("btnRef").textContent = "Reconnect Polar H10"; ref = null; });
+    try { await startEcg(gatt); } catch (e) { console.warn("ECG stream unavailable", e); }
+    $("btnRef").textContent = "H10 connected"; $("btnRef").disabled = true;
+    $("refInfo").textContent = ref.ecg ? "HR · RR · ECG 130 Hz" : "HR · RR";
+  } catch (e) {
+    if (e && e.name !== "NotFoundError") $("refNote").textContent = "Reference strap: connection failed (" + (e.message || e) + ").";
+  }
+}
+async function startEcg(gatt) {
+  const svc = await gatt.getPrimaryService(PMD_SVC);
+  const cp = await svc.getCharacteristic(PMD_CP), data = await svc.getCharacteristic(PMD_DATA);
+  await cp.startNotifications();
+  data.addEventListener("characteristicvaluechanged", e => {
+    const dv = e.target.value; if (dv.getUint8(0) !== 0x00 || dv.getUint8(9) !== 0x00) return;
+    if (!(rec && rec.t0 !== null)) return;
+    const t = nowS() - rec.t0, ts = dv.getBigUint64(1, true), n = Math.floor((dv.byteLength - 10) / 3);
+    for (let k = 0; k < n; k++) {
+      const o = 10 + 3 * k; let v = dv.getUint8(o) | (dv.getUint8(o + 1) << 8) | (dv.getUint8(o + 2) << 16); if (v & 0x800000) v -= 0x1000000;
+      rec.ecgRows.push([(t - (n - 1 - k) / 130).toFixed(4), k === n - 1 ? ts.toString() : "", v]);
+    }
+  });
+  await data.startNotifications();
+  await cp.writeValueWithResponse(new Uint8Array([0x02, 0x00, 0x00, 0x01, 0x82, 0x00, 0x01, 0x01, 0x0E, 0x00]));
+  ref.ecg = true;
+}
+function refWindowHr(t) {
+  if (!ref) return NaN;
+  const b = ref.beats.filter(x => x.t > t - WIN && x.t <= t && x.rr > 250 && x.rr < 2000);
+  if (b.length < 4) return NaN;
+  return 60000 / (b.reduce((s, x) => s + x.rr, 0) / b.length);
+}
+$("btnRef").onclick = connectRef;
+setInterval(() => {
+  const live = ref && nowS() - ref.last < 3;
+  $("refHr").textContent = live ? String(ref.hr) : "--";
+  if (ref && !live && ref.last) $("refInfo").textContent = "no data · check strap contact";
+}, 1000);
+
 // ---- recording, CSV ----
 function csvText(r) {
   const meta = { app_version: VERSION, created: r.created, platform: navigator.userAgent, camera_settings: JSON.stringify(r.cam), exposure: r.lock, face_tracking: r.face,
-    algorithm: r.algo, filter_preset: r.pre, filter_note: DSP.PRESETS[r.pre].note, processing_fs_hz: DSP.FS, window_s: WIN };
-  const head = ["t_s", "frame", "face", ...ROI_NAMES.flatMap(n => ["R", "G", "B", "valid"].map(c => `${c}_${n}`)), "hr_bpm", "quality", "snr_db", "event"];
+    reference: r.refName || "none", algorithm: r.algo, filter_preset: r.pre, filter_note: DSP.PRESETS[r.pre].note, processing_fs_hz: DSP.FS, window_s: WIN };
+  const head = ["t_s", "frame", "face", ...ROI_NAMES.flatMap(n => ["R", "G", "B", "valid"].map(c => `${c}_${n}`)), "hr_bpm", "quality", "snr_db", "ref_hr_bpm", "event"];
   return Object.entries(meta).map(([k, v]) => `# ${k}: ${v}`).join("\n") + "\n" + head.join(",") + "\n" + r.rows.map(x => x.join(",")).join("\n") + "\n";
 }
 $("btnStart").onclick = startCam;
@@ -490,7 +561,7 @@ $("btnRec").onclick = () => {
     const d = new Date();
     rec = { t0: null, rows: [], hist: [], eventList: [], algo: $("selAlgo").value, pre: $("selPre").value, events: 0, start: d,
       created: d.toLocaleString(), id: `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,
-      cam: camSettings(), lock: lockMsg, face: trackMode };
+      cam: camSettings(), lock: lockMsg, face: trackMode, refRows: [], ecgRows: [], refName: ref ? ref.name + (ref.ecg ? " (HR, RR, ECG)" : " (HR, RR)") : "" };
     rec.name = `rppg_${rec.id.replace("-", "_")}.csv`;
     $("btnRec").textContent = "Stop"; $("btnRec").classList.add("on");
     $("btnEvt").disabled = false; $("selAlgo").disabled = $("selPre").disabled = true; setMode("REC");
@@ -514,16 +585,22 @@ function renderList() {
     const acts = document.createElement("div"); acts.className = "acts";
     const rp = document.createElement("button"); rp.textContent = "Report"; rp.onclick = () => openReport(s); rp.disabled = s.hist.length < 3; acts.append(rp);
     const dl = document.createElement("button"); dl.textContent = "CSV"; dl.onclick = () => download(s); acts.append(dl);
+    if (s.refRows.length) { const d2 = document.createElement("button"); d2.textContent = "H10 RR"; d2.onclick = () => saveText(refCsv(s), s.name.replace(".csv", "_h10_rr.csv")); acts.append(d2); }
+    if (s.ecgRows.length) { const d3 = document.createElement("button"); d3.textContent = "H10 ECG"; d3.onclick = () => saveText(ecgCsv(s), s.name.replace(".csv", "_h10_ecg.csv")); acts.append(d3); }
     if (navigator.canShare) { const sh = document.createElement("button"); sh.textContent = "Share"; sh.onclick = () => share(s); acts.append(sh); }
     li.append(info, acts); ul.append(li);
   });
   $("btnEvt").textContent = "Event mark";
 }
-function download(s) {
-  const url = URL.createObjectURL(new Blob([csvText(s)], { type: "text/csv" }));
-  const a = document.createElement("a"); a.href = url; a.download = s.name; document.body.append(a); a.click(); a.remove();
+function saveText(text, name) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
 }
+function download(s) { saveText(csvText(s), s.name); }
+const refHead = s => `# app_version: ${VERSION}\n# session: ${s.id}\n# reference: ${s.refName}\n# time base: seconds from the first camera frame of the session (same clock as the main CSV)\n`;
+function refCsv(s) { return refHead(s) + "# rr_ms is reported by the strap; t_s is the arrival time of the BLE notification\nt_s,hr_bpm,rr_ms\n" + s.refRows.map(r => r.join(",")).join("\n") + "\n"; }
+function ecgCsv(s) { return refHead(s) + "# ECG 130 Hz, microvolts; t_s from BLE arrival (approximate), device_ts_ns on the last sample of each frame\nt_s,device_ts_ns,ecg_uv\n" + s.ecgRows.map(r => r.join(",")).join("\n") + "\n"; }
 async function share(s) {
   const f = new File([csvText(s)], s.name, { type: "text/csv" });
   try { if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: s.name }); else download(s); } catch { }
@@ -545,6 +622,24 @@ function openReport(s) {
     ["Algorithm", s.algo], ["Band-pass filter", `${s.pre} — ${DSP.PRESETS[s.pre].note}`], ["Processing", `resampled to ${DSP.FS} Hz · ${WIN} s window · Welch PSD`],
     ["Face tracking", `${s.face} · face found in ${f0(faceFr)}% of frames`], ["Camera", `${cam.width || "?"}×${cam.height || "?"} @ ${cam.frameRate ? cam.frameRate.toFixed(0) : "?"} fps · ${s.lock}`],
     ["Device", navigator.userAgent], ["App version", `rPPG Lab v${VERSION}`]];
+  const pr = h.filter(e => e.q >= 30 && isFinite(e.hr) && isFinite(e.ref));
+  let agree = "";
+  if (pr.length >= 5) {
+    const d = pr.map(e => e.hr - e.ref), mae = d.reduce((a, v) => a + Math.abs(v), 0) / d.length, bias = d.reduce((a, v) => a + v, 0) / d.length;
+    const sd = Math.sqrt(d.reduce((a, v) => a + (v - bias) ** 2, 0) / Math.max(1, d.length - 1));
+    const xs = pr.map(e => e.hr), ys = pr.map(e => e.ref), mx = xs.reduce((a, v) => a + v, 0) / xs.length, my = ys.reduce((a, v) => a + v, 0) / ys.length;
+    const r = xs.reduce((a, v, i) => a + (v - mx) * (ys[i] - my), 0) / Math.sqrt(xs.reduce((a, v) => a + (v - mx) ** 2, 0) * ys.reduce((a, v) => a + (v - my) ** 2, 0));
+    const w5 = 100 * d.filter(v => Math.abs(v) <= 5).length / d.length, cover = 100 * pr.length / h.filter(e => isFinite(e.ref)).length;
+    agree = `<h2>Agreement with reference (${esc(s.refName)})</h2>
+    <div class="stats">
+      <div><span class="lbl">MAE</span><b>${f1(mae)}</b><span class="cap">bpm · ${pr.length} windows</span></div>
+      <div><span class="lbl">Bias ± 1.96 SD</span><b>${f1(bias)}</b><span class="cap">LoA ${f1(bias - 1.96 * sd)} to ${f1(bias + 1.96 * sd)} bpm</span></div>
+      <div><span class="lbl">Pearson r</span><b>${isFinite(r) ? r.toFixed(2) : "–"}</b><span class="cap">rPPG vs reference</span></div>
+      <div><span class="lbl">Within ±5 bpm</span><b>${f0(w5)}%</b><span class="cap">coverage ${f0(cover)}% (SQI ≥ 30)</span></div>
+    </div>
+    <h2>Figure 4 · Bland–Altman</h2><canvas id="rpBA"></canvas>
+    <p class="cap">Difference (rPPG − reference) against mean of the two, per 10-s window with SQI ≥ 30. Reference HR = 60 / mean RR of the strap in the same window. Solid line: bias; dashed: 95% limits of agreement. Window-level, single session: not a validation result on its own.</p>`;
+  }
   const ev = s.eventList.length ? s.eventList.map(([t, l]) => `${esc(l)} at ${t.toFixed(1)} s`).join(" · ") : "none";
   $("rp").innerHTML = `
     <div class="bar2"><button id="rpPrint">Print / Save PDF</button><button id="rpClose">Close</button></div>
@@ -559,11 +654,12 @@ function openReport(s) {
     <h2>Acquisition</h2>
     <table>${meta.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}<tr><th>Events</th><td>${ev}</td></tr></table>
     <h2>Figure 1 · Heart rate</h2><canvas id="rpHr"></canvas>
-    <p class="cap">Heart rate per 10-s window. Filled points: SQI ≥ 60; open points: 30–60; windows below 30 omitted. Dashed lines: event marks.</p>
+    <p class="cap">Heart rate per 10-s window. Filled points: SQI ≥ 60; open points: 30–60; windows below 30 omitted. Dashed lines: event marks. Grey line: reference strap, when connected.</p>
     <h2>Figure 2 · Signal quality</h2><canvas id="rpQ"></canvas>
     <p class="cap">Signal quality index (0–100) per window; shaded band: good quality (≥ 60).</p>
     <h2>Figure 3 · Spectrogram</h2><canvas id="rpSpec"></canvas>
     <p class="cap">Normalised Welch power spectral density of the filtered rPPG signal, 36–216 bpm; white points: estimated heart rate.</p>
+    ${agree}
     <p class="disc">Generated by rPPG Lab, a research tool for remote photoplethysmography. Not a medical device; not for diagnosis or treatment. © 2026 Pietro Chierico. All rights reserved.</p>`;
   $("report").classList.add("open");
   $("rpClose").onclick = () => $("report").classList.remove("open");
@@ -572,9 +668,11 @@ function openReport(s) {
     const T = Math.max(dur, h[h.length - 1].t, 5);
     // Figure 1
     { const c = $("rpHr"), { x, W, H } = setup(c), box = [50, 12, W - 14, H - 40];
-      const hs = h.filter(e => e.q >= 30 && isFinite(e.hr)).map(e => e.hr), lo = Math.max(30, Math.floor(((hs.length ? Math.min(...hs) : 60) - 10) / 10) * 10), hi = Math.min(220, Math.ceil(((hs.length ? Math.max(...hs) : 100) + 10) / 10) * 10);
+      const hs = h.filter(e => e.q >= 30 && isFinite(e.hr)).map(e => e.hr).concat(h.filter(e => isFinite(e.ref)).map(e => e.ref)), lo = Math.max(30, Math.floor(((hs.length ? Math.min(...hs) : 60) - 10) / 10) * 10), hi = Math.min(220, Math.ceil(((hs.length ? Math.max(...hs) : 100) + 10) / 10) * 10);
       const { X, Y } = axes(x, box, [0, T], [lo, hi], ticks(0, T, 6), ticks(lo, hi, 4), "time (s)", "HR (bpm)");
       x.strokeStyle = "#9AA4B1"; x.setLineDash([4, 4]); for (const [t] of s.eventList) { x.beginPath(); x.moveTo(X(t), box[1]); x.lineTo(X(t), box[3]); x.stroke(); } x.setLineDash([]);
+      x.strokeStyle = "#8A94A3"; x.lineWidth = 2; x.beginPath(); let sr = false;
+      for (const e of h) { if (isFinite(e.ref)) { sr ? x.lineTo(X(e.t), Y(e.ref)) : x.moveTo(X(e.t), Y(e.ref)); sr = true; } else sr = false; } x.stroke();
       x.strokeStyle = "#1F4FA3"; x.lineWidth = 1.2; x.beginPath(); let st = false;
       for (const e of h) { if (e.q >= 30 && isFinite(e.hr)) { st ? x.lineTo(X(e.t), Y(e.hr)) : x.moveTo(X(e.t), Y(e.hr)); st = true; } else st = false; } x.stroke();
       for (const e of h) { if (!(e.q >= 30) || !isFinite(e.hr)) continue; x.beginPath(); x.arc(X(e.t), Y(e.hr), 3, 0, 6.2832); if (e.q >= 60) { x.fillStyle = "#1F4FA3"; x.fill(); } else { x.fillStyle = "#fff"; x.fill(); x.strokeStyle = "#1F4FA3"; x.stroke(); } } }
@@ -585,6 +683,17 @@ function openReport(s) {
       x.strokeStyle = "#111827"; x.lineWidth = 1.4; x.beginPath(); h.forEach((e, i) => i ? x.lineTo(X(e.t), Y(e.q)) : x.moveTo(X(e.t), Y(e.q))); x.stroke(); }
     // Figure 3
     drawSpec($("rpSpec"), h, 0, T, 0, false);
+    if ($("rpBA")) {
+      const c = $("rpBA"), { x, W, H } = setup(c), box = [50, 12, W - 14, H - 40];
+      const m = pr.map(e => (e.hr + e.ref) / 2), d = pr.map(e => e.hr - e.ref);
+      const bias = d.reduce((a, v) => a + v, 0) / d.length, sd = Math.sqrt(d.reduce((a, v) => a + (v - bias) ** 2, 0) / Math.max(1, d.length - 1));
+      const lo = Math.floor(Math.min(...m) / 5) * 5 - 5, hi = Math.ceil(Math.max(...m) / 5) * 5 + 5;
+      const lim = Math.max(10, Math.ceil(Math.max(...d.map(Math.abs), Math.abs(bias) + 2.2 * sd) / 5) * 5);
+      const { X, Y } = axes(x, box, [lo, hi], [-lim, lim], ticks(lo, hi, 6), ticks(-lim, lim, 4), "mean of rPPG and reference (bpm)", "difference (bpm)");
+      x.strokeStyle = "#111827"; x.lineWidth = 1.2; x.beginPath(); x.moveTo(box[0], Y(bias)); x.lineTo(box[2], Y(bias)); x.stroke();
+      x.setLineDash([5, 4]); for (const v of [bias - 1.96 * sd, bias + 1.96 * sd]) { x.beginPath(); x.moveTo(box[0], Y(v)); x.lineTo(box[2], Y(v)); x.stroke(); } x.setLineDash([]);
+      x.fillStyle = "rgba(31,79,163,.75)"; m.forEach((v, i) => { x.beginPath(); x.arc(X(v), Y(d[i]), 3, 0, 6.2832); x.fill(); });
+    }
   });
 }
 drawWave(); drawSpec($("spec"), hist, -SPEC_SEC, 0, 0, true);
