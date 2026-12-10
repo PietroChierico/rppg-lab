@@ -8,75 +8,78 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="rPPG Lab">
-<meta name="theme-color" content="#05080C">
+<meta name="theme-color" content="#F4F5F7">
 <title>rPPG Lab – app · Pietro Chierico</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE clinical, terse, instrument-like. IDEA a bedside patient monitor.
-   PICTURE camera channel with labelled ROIs + green pleth trace on a monitor grid.
-   COLOUR near-black panels, HR green, pleth green, amber/red alarm states, cyan for the camera channel. TYPE Barlow Semi Condensed labels, Barlow tabular numerics.
-   LAYOUT header strip, camera + parameter column, trace, control strip, status strip. */
-:root{--bg:#05080C;--panel:#0B1118;--panel2:#0F1720;--line:#1E2A36;--line2:#2B3A49;--ink:#DCE4EC;--mute:#7D8B99;--hr:#2EE66B;--cyan:#38D2F2;--amber:#FFB020;--red:#FF3B3B;--white:#F4F7FA}
+/* VOICE research instrument: sober, precise, documented. IDEA a lab acquisition program whose panels read like figure panels (A–D).
+   PICTURE camera with ROIs, pulse trace with axes, live spectrogram.
+   COLOUR light neutral ground, white panels, ink text, one deep blue for data, viridis for the spectrogram, red only for REC. TYPE Barlow Semi Condensed + Barlow tabular numerals.
+   LAYOUT header bar, camera + metrics, trace + spectrogram, controls, recordings; a printable session report. */
+:root{--bg:#F4F5F7;--panel:#FFFFFF;--ink:#111827;--mute:#5F6B7A;--faint:#9AA4B1;--line:#DDE2E8;--acc:#1F4FA3;--roi:#00A9CC;--rec:#D92D20;--ok:#1E8E5A;--mid:#C47F0E;--bad:#D92D20}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.35 "Barlow Semi Condensed","Barlow","Arial Narrow",Arial,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-font-smoothing:antialiased}
-.num{font-family:Barlow,"Barlow Semi Condensed",Arial,sans-serif;font-variant-numeric:tabular-nums;font-weight:500}
-.lbl{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:500}
-button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--panel2);border:1px solid var(--line2);border-radius:2px;min-height:44px;padding:0 14px;cursor:pointer}
-select{appearance:none;-webkit-appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 15px) 19px,calc(100% - 10px) 19px;background-size:5px 5px;background-repeat:no-repeat}
-button:focus-visible,select:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
-button:disabled,select:disabled{opacity:.4;cursor:not-allowed}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 "Barlow Semi Condensed","Barlow",Arial,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-font-smoothing:antialiased}
+.num{font-family:Barlow,Arial,sans-serif;font-variant-numeric:tabular-nums}
+.lbl{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);font-weight:600}
+button,select{font:inherit;font-size:15px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;min-height:42px;padding:0 14px;cursor:pointer}
+select{appearance:none;-webkit-appearance:none;padding-right:30px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 15px) 18px,calc(100% - 10px) 18px;background-size:5px 5px;background-repeat:no-repeat}
+button:hover:not(:disabled){border-color:var(--faint)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;position:relative}
+.ph{display:flex;align-items:baseline;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.ph b{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid var(--ink);border-radius:3px;font-size:12px;font-weight:600}
+.ph span{font-weight:600}.ph em{margin-left:auto;font-style:normal;color:var(--mute);font-size:13px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-.top{display:flex;align-items:stretch;border-bottom:1px solid var(--line);background:var(--panel)}
-.top>div{padding:8px 14px;display:flex;align-items:center;gap:10px;border-right:1px solid var(--line)}
-.top .brand{font-weight:600;font-size:17px;letter-spacing:.04em;color:var(--white)}
-.top .brand b{color:var(--cyan);font-weight:600}
-.top .grow{flex:1;border-right:0}
-.top .clock{border-right:0;border-left:1px solid var(--line)}
-.state{font-weight:600;letter-spacing:.08em;font-size:13px;padding:3px 8px;border:1px solid var(--line2);color:var(--mute)}
-.state.live{color:var(--hr);border-color:#1f5f37}
-.state.rec{color:#fff;background:var(--red);border-color:var(--red);animation:blink 1s steps(2) infinite}
-@keyframes blink{50%{opacity:.55}}
-@media(max-width:620px){.top .hide-s{display:none}}
+.top{display:flex;align-items:center;gap:14px;padding:10px max(2vw,12px);background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:600;font-size:18px;letter-spacing:.02em}.brand i{font-style:normal;color:var(--acc)}
+.top .sub{color:var(--mute);font-size:14px}
+.top .grow{flex:1}
+.chip{font-weight:600;letter-spacing:.07em;font-size:12px;padding:3px 8px;border:1px solid var(--line);border-radius:3px;color:var(--mute)}
+.chip.live{color:var(--ok);border-color:#BFE3CF;background:#F0FAF4}
+.chip.rec{color:#fff;background:var(--rec);border-color:var(--rec)}
+.chip.rec::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px;animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:.2}}
+@media(max-width:620px){.top .sub{display:none}}
 </style>
 <header class="top">
-  <div class="brand">r<b>PPG</b> LAB</div>
-  <div class="hide-s"><span class="lbl">Mode</span><span>Research</span></div>
-  <div class="grow"><span class="state" id="mode">STANDBY</span><span class="num" id="rectime" style="display:none">00:00</span></div>
-  <div class="clock"><span class="num" id="clock">--:--:--</span></div>
+  <span class="brand">r<i>PPG</i> Lab</span>
+  <span class="sub">Remote photoplethysmography · research acquisition</span>
+  <span class="grow"></span>
+  <span class="chip" id="mode">STANDBY</span>
+  <span class="num" id="rectime" style="display:none">00:00</span>
+  <span class="num" id="clock" style="color:var(--mute)">--:--:--</span>
 </header>
 
 <style>
-.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
-@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
-.cell{background:var(--bg);position:relative}
-.cam{aspect-ratio:4/3;max-height:68vh;width:100%;background:#000;position:relative;overflow:hidden}
-@media(max-width:860px){.cam{aspect-ratio:3/4;max-height:58vh}}
+.wrap{max-width:1400px;margin:0 auto;padding:12px max(2vw,12px);display:grid;gap:12px}
+.row1{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:900px){.row1,.row2{grid-template-columns:minmax(0,1fr)}}
+.cam{aspect-ratio:4/3;background:#0B0F14;position:relative;overflow:hidden;border-radius:0 0 6px 6px}
+@media(max-width:900px){.cam{aspect-ratio:3/4;max-height:62vh;margin:0 auto;width:100%}}
 .cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}
-.ch{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;padding:6px 10px;background:linear-gradient(rgba(0,0,0,.65),transparent);pointer-events:none}
-.ch .lbl{color:var(--cyan)}
-.hint{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:13px;color:#111;background:var(--amber);display:none}
-.start{position:absolute;inset:0;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;background:#000}
-.start p{margin:0;color:var(--mute);max-width:34ch}
-.start button{background:var(--cyan);color:#001018;border-color:var(--cyan);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
-.err{color:var(--red)!important}
+.hint{position:absolute;left:10px;bottom:10px;padding:4px 10px;border-radius:3px;font-weight:600;font-size:13px;color:#111;background:#FFD27A;display:none}
+.start{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;padding:24px;color:#E6EAF0}
+.start p{margin:0;color:#A9B3C1;max-width:36ch}
+.start button{background:#fff;border-color:#fff;color:var(--ink);font-weight:600}
+.err{color:#FF8A80!important}
 </style>
-<main class="grid">
-  <section class="cell">
+<main class="wrap">
+<div class="row1">
+  <section class="panel">
+    <div class="ph"><b>A</b><span>Camera · regions of interest</span><em id="roiLegend">face model · loading</em></div>
     <div class="cam">
       <canvas id="view"></canvas>
-      <div class="ch"><span class="lbl">CAM · Front</span><span class="lbl" id="roiLegend">ROI FH · RC · LC</span></div>
       <div class="hint" id="hint"></div>
       <div class="start" id="start">
-        <span class="lbl" style="color:var(--cyan)">Camera channel</span>
-        <p>Face inside the oval, even light from the front, hold still. Video is processed on this device and never stored.</p>
+        <p>Front camera. Face to the camera, even frontal light, hold still. Video is processed on this device and never stored.</p>
         <button id="btnStart">Start acquisition</button>
         <p id="camErr" class="err"></p>
       </div>
@@ -84,97 +87,124 @@ button:disabled,select:disabled{opacity:.4;cursor:not-allowed}
   </section>
 
 <style>
-.params{display:grid;grid-template-rows:auto auto 1fr;gap:1px;background:var(--line);height:100%}
-.tile{background:var(--panel);padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:start}
-.tile .lbl.k{grid-column:1}
-.tile .unit{grid-column:2;justify-self:end;font-size:13px;color:var(--mute)}
-.big{grid-column:1/-1;font-size:clamp(84px,12vw,128px);line-height:.9;color:var(--hr);letter-spacing:-.02em}
-.mid{font-size:clamp(40px,5.4vw,56px);line-height:1}
-.lims{grid-column:2;grid-row:2;align-self:end;justify-self:end;font-size:12px;color:var(--mute);text-align:right;line-height:1.25}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line)}
-.seg{grid-column:1/-1;display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:6px}
-.seg i{height:10px;background:#16202a}
-.seg i.on{background:var(--hr)}.seg.mid i.on{background:var(--amber)}.seg.low i.on{background:var(--red)}
-.cfg{background:var(--panel);padding:10px 14px;display:grid;gap:8px;align-content:start}
+.metrics{display:grid;grid-template-rows:auto auto auto 1fr}
+.hrbox{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.hrv{font-size:clamp(72px,9vw,104px);line-height:.9;font-weight:500;letter-spacing:-.02em}
+.hrv small{font-size:18px;color:var(--mute);margin-left:6px;letter-spacing:0}
+.qual{text-align:right;font-size:14px;color:var(--mute);line-height:1.5}
+.qual b{font-size:15px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.kv>div{padding:10px 16px;border-right:1px solid var(--line)}.kv>div:last-child{border-right:0}
+.kv .v{font-size:26px;font-weight:500;display:block;margin-top:2px}
+.bar{height:6px;background:#EEF1F4;border-radius:3px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--bad);transition:width .4s}
+.cfg{padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-content:start}
 .cfg label{display:grid;gap:4px}
-.cfg small{color:var(--mute);font-size:13px}
+.cfg small{grid-column:1/-1;color:var(--mute);font-size:13px}
 </style>
-  <section class="cell params">
-    <div class="tile">
-      <span class="lbl k" style="color:var(--hr)">HR · rPPG</span><span class="unit">bpm</span>
-      <span class="big num" id="hr">--</span>
-      <span class="lims">window 10 s<br>update 1 s</span>
+  <section class="panel metrics">
+    <div class="ph"><b>B</b><span>Measurements</span><em>10 s window · 1 s update</em></div>
+    <div class="hrbox">
+      <div><span class="lbl">Heart rate</span><div class="hrv num"><span id="hr">--</span><small>bpm</small></div></div>
+      <div class="qual"><b id="qtxt">—</b><br><span id="algoNow">POS</span> · <span id="preNow">BP</span></div>
     </div>
-    <div class="two">
-      <div class="tile"><span class="lbl k">SQI</span><span class="unit">/100</span><span class="mid num" id="sqi">--</span>
-        <div class="seg" id="seg"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
-      <div class="tile"><span class="lbl k">SNR</span><span class="unit">dB</span><span class="mid num" id="snr">--</span><span style="grid-column:1/-1;font-size:13px;color:var(--mute)" id="qtxt">signal quality</span></div>
+    <div class="kv">
+      <div><span class="lbl">SQI</span><span class="v num" id="sqi">--</span><div class="bar"><i id="qbar"></i></div></div>
+      <div><span class="lbl">SNR (dB)</span><span class="v num" id="snr">--</span></div>
+      <div><span class="lbl">Face</span><span class="v num" id="faceTxt" style="font-size:18px;margin-top:8px">—</span></div>
     </div>
     <div class="cfg">
       <label><span class="lbl">Algorithm</span><select id="selAlgo"></select></label>
-      <label><span class="lbl">Band-pass filter · locked</span><select id="selPre"></select></label>
+      <label><span class="lbl">Band-pass (locked)</span><select id="selPre"></select></label>
       <small id="preNote"></small>
-      <div style="display:none"><i id="qbar"></i></div>
     </div>
   </section>
-</main>
+</div>
 
 <style>
-.trace{position:relative;height:clamp(140px,22vh,210px);background:#020406;border-bottom:1px solid var(--line)}
-.trace canvas{position:absolute;inset:0;width:100%;height:100%}
-.trace .lbl{position:absolute;top:6px;left:10px;color:var(--hr)}
-.trace .sc{position:absolute;top:6px;right:10px;font-size:12px;color:var(--mute)}
+.fig{position:relative;height:clamp(190px,26vh,250px)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
 </style>
-<section class="trace"><canvas id="wave"></canvas><span class="lbl">Pleth · rPPG filtered</span><span class="sc num">10 s</span></section>
+<div class="row2">
+  <section class="panel"><div class="ph"><b>C</b><span>rPPG pulse signal</span><em>filtered · last 10 s</em></div><div class="fig"><canvas id="wave"></canvas></div></section>
+  <section class="panel"><div class="ph"><b>D</b><span>Spectrogram</span><em>Welch PSD · last 60 s</em></div><div class="fig"><canvas id="spec"></canvas></div></section>
+</div>
 
 <style>
-.ctl{display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
-.ctl button{flex:1 1 160px;border:0;border-radius:0;background:var(--panel);font-weight:600;letter-spacing:.06em;text-transform:uppercase;min-height:52px}
-.ctl button:hover:not(:disabled){background:var(--panel2)}
-#btnRec::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--red);margin-right:10px;vertical-align:0}
-#btnRec.on{background:var(--red);color:#fff}#btnRec.on::before{background:#fff;border-radius:0}
-</style>
-<nav class="ctl">
-  <button id="btnRec" disabled>Record</button>
-  <button id="btnEvt" disabled>Event mark</button>
-</nav>
-
-<style>
-.log{padding:10px 14px 4px}
-.log h2{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:500}
-.log ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.log li{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-.log li .num{color:var(--white)}.log li em{font-style:normal;color:var(--mute);font-size:14px}
-.log .acts{display:flex;gap:6px}.log .acts button{min-height:38px;font-size:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px}
+.ctl button{flex:1 1 180px;min-height:48px;font-weight:600}
+#btnRec{background:var(--ink);color:#fff;border-color:var(--ink)}
+#btnRec::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--rec);margin-right:10px;vertical-align:0}
+#btnRec.on{background:var(--rec);border-color:var(--rec)}#btnRec.on::before{background:#fff;border-radius:1px}
+.log h2{margin:0;font-size:15px;font-weight:600}
+.log ul{list-style:none;margin:0;padding:0}
+.log li{display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;align-items:center;padding:10px 12px;border-top:1px solid var(--line)}
+.log li:first-child{border-top:0}
+.log li em{font-style:normal;color:var(--mute);font-size:14px}
+.log .acts{display:flex;gap:6px;flex-wrap:wrap}.log .acts button{min-height:36px;font-size:14px}
 .log .empty{color:var(--mute);font-size:14px}
-.foot{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:space-between;padding:8px 14px;border-top:1px solid var(--line);background:var(--panel);font-size:13px;color:var(--mute)}
+.foot{display:flex;flex-wrap:wrap;gap:4px 18px;justify-content:space-between;padding:10px max(2vw,12px) 18px;font-size:13px;color:var(--mute)}
 .foot a{color:var(--mute)}
 </style>
-<section class="log">
-  <h2>Recordings · this session</h2>
-  <ul id="list"><li class="empty">No recordings. Press Record, then stop to export the CSV.</li></ul>
+<div class="ctl">
+  <button id="btnRec" disabled>Record</button>
+  <button id="btnEvt" disabled>Event mark</button>
+</div>
+<section class="panel log">
+  <div class="ph"><span>Recordings · this session</span><em>CSV · session report</em></div>
+  <ul id="list"><li class="empty">No recordings yet. Press Record, then Stop: the CSV and a session report become available here.</li></ul>
 </section>
+</main>
 <footer class="foot">
   <span class="num" id="stat">camera off</span>
   <span>Research use only · not a medical device · <a href="../">About</a> · © 2026 Pietro Chierico</span>
 </footer>
-<div id="recdot" hidden></div>
+
+<style>
+#report{display:none;background:#fff;color:#111;position:fixed;inset:0;overflow:auto;z-index:20}
+#report.open{display:block}
+.rp{max-width:860px;margin:0 auto;padding:24px 28px 48px;font-family:Barlow,"Barlow Semi Condensed",Arial,sans-serif}
+.rp .bar2{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}
+.rp h1{font-size:26px;margin:0;font-weight:600}
+.rp .meta1{color:var(--mute);margin:4px 0 16px}
+.rp table{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0 14px}
+.rp td,.rp th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+.rp th{color:var(--mute);font-weight:500;width:34%}
+.rp .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 16px}
+.rp .stats div{border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+.rp .stats b{display:block;font-size:24px;font-weight:500;font-variant-numeric:tabular-nums}
+.rp h2{font-size:16px;margin:18px 0 4px;font-weight:600}
+.rp .cap{font-size:13px;color:var(--mute);margin:4px 0 0}
+.rp canvas{width:100%;height:210px;display:block;border:1px solid var(--line);border-radius:4px}
+.rp .disc{font-size:12px;color:var(--mute);margin-top:22px;border-top:1px solid var(--line);padding-top:8px}
+@media(max-width:600px){.rp .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.rp{padding:16px}}
+@media print{
+  body{background:#fff;padding:0}
+  body>*:not(#report){display:none!important}
+  #report{display:block!important;position:static;overflow:visible}
+  .rp .bar2{display:none}
+  .rp canvas{break-inside:avoid}
+  @page{size:A4;margin:14mm}
+}
+</style>
+<div id="report" role="dialog" aria-label="Session report"><div class="rp" id="rp"></div></div>
 
 <script src="dsp.js"></script>
 <script>
 {
-const VERSION = "0.3.0", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
+const VERSION = "0.4.0", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
 const LAYOUT = { forehead: [0.30, 0.08, 0.70, 0.22], cheek_l: [0.15, 0.50, 0.38, 0.70], cheek_r: [0.62, 0.50, 0.85, 0.70] };
 const TAG = { forehead: "FH", cheek_l: "RC", cheek_r: "LC" }; // subject anatomy: image-left = right cheek
+const F_LO = 0.6, F_HI = 3.6, NBINS = 96, SPEC_SEC = 60;       // spectrogram band 36–216 bpm
 const $ = id => document.getElementById(id);
 const view = $("view"), vctx = view.getContext("2d", { willReadFrequently: true });
 const video = document.createElement("video");
 video.setAttribute("playsinline", ""); video.muted = true;
 
 let track = null, running = false, frameIdx = 0, lastProc = 0, prevThumb = null;
-let buf = [];
+let buf = [], hist = [];                     // hist: one entry per second {t, hr, q, snr, col}
 let state = { hr: NaN, q: 0, snr: NaN, filt: null };
 let rec = null, sessions = [], pendingEvent = "";
+
 // ---- face tracking (MediaPipe Face Landmarker, falls back to a fixed guide) ----
 const QS = new URLSearchParams(location.search);
 const MP = QS.get("mp") || "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@1.3.0";
@@ -191,17 +221,13 @@ async function initFace() {
     catch { landmarker = await FaceLandmarker.createFromOptions(files, opts("CPU")); }
     trackMode = "landmarks";
   } catch (e) { console.warn("face landmarker unavailable", e); trackMode = "fixed"; }
-  setLegend();
-}
-function setLegend() {
-  $("roiLegend").textContent = trackMode === "landmarks" ? "FACE TRACKING · MEDIAPIPE" : trackMode === "loading" ? "FACE MODEL · LOADING" : "FIXED GUIDE · ROI FH RC LC";
+  $("roiLegend").textContent = trackMode === "landmarks" ? "face tracking · MediaPipe landmarks" : "fixed guide · ROI FH RC LC";
 }
 initFace();
 function lmRois(W, H) {
   const P = i => [lm[i].x * W, lm[i].y * H];
   const fw = Math.hypot(P(454)[0] - P(234)[0], P(454)[1] - P(234)[1]);
-  const top = P(10), brow = Math.max(P(105)[1], P(334)[1]) < top[1] ? P(105) : P(105);
-  const browY = Math.min(P(105)[1], P(334)[1]);
+  const top = P(10), browY = Math.min(P(105)[1], P(334)[1]);
   const fx0 = Math.min(P(109)[0], P(338)[0]), fx1 = Math.max(P(109)[0], P(338)[0]);
   const fy0 = top[1] + 0.30 * (browY - top[1]), fy1 = browY - 0.12 * (browY - top[1]);
   const cw = 0.17 * fw, chh = 0.15 * fw;
@@ -217,12 +243,12 @@ function lmRois(W, H) {
 
 for (const a of Object.keys(DSP.ALGORITHMS)) $("selAlgo").add(new Option(a + (a === "POS" ? "  (default)" : ""), a));
 for (const p of Object.keys(DSP.PRESETS)) $("selPre").add(new Option(p + (p === DSP.DEFAULT_PRESET ? "  (default)" : ""), p));
-const showNote = () => $("preNote").textContent = DSP.PRESETS[$("selPre").value].note;
-$("selPre").onchange = showNote; showNote();
+const showNote = () => { $("preNote").textContent = DSP.PRESETS[$("selPre").value].note; $("algoNow").textContent = $("selAlgo").value; $("preNow").textContent = $("selPre").value; };
+$("selPre").onchange = showNote; $("selAlgo").onchange = showNote; showNote();
 
 const pad = n => String(n).padStart(2, "0");
 setInterval(() => { const d = new Date(); $("clock").textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; }, 500);
-function setMode(m) { const e = $("mode"); e.textContent = m; e.className = "state" + (m === "LIVE" ? " live" : m === "REC" ? " rec" : ""); $("rectime").style.display = m === "REC" ? "" : "none"; }
+function setMode(m) { const e = $("mode"); e.textContent = m; e.className = "chip" + (m === "LIVE" ? " live" : m === "REC" ? " rec" : ""); $("rectime").style.display = m === "REC" ? "" : "none"; }
 
 function faceBox(W, H) { const fw = (H > W ? 0.56 : 0.34) * W, fh = fw * 1.32; return [W / 2 - fw / 2, H * 0.47 - fh / 2, fw, fh]; }
 function rois(W, H) {
@@ -271,16 +297,18 @@ function onFrame(now) {
     const t = now / 1000;
     if (ok.length) buf.push({ t, rgb: [0, 1, 2].map(k => ok.reduce((s, n) => s + means[n][k], 0) / ok.length), valid, motion: mot });
     while (buf.length && buf[0].t < t - WIN - 1) buf.shift();
-    if (t - lastProc >= 1) { lastProc = t; process(); }
+    if (t - lastProc >= 1) { lastProc = t; process(t); }
     if (rec) {
       if (rec.t0 === null) rec.t0 = t;
       rec.rows.push([(t - rec.t0).toFixed(4), frameIdx, ok.length === 3 ? 1 : 0,
         ...ROI_NAMES.flatMap(n => [...means[n].slice(0, 3).map(v => v.toFixed(4)), means[n][3].toFixed(3)]),
         state.hr.toFixed(2), state.q.toFixed(1), state.snr.toFixed(2), pendingEvent]);
+      if (pendingEvent) rec.eventList.push([t - rec.t0, pendingEvent]);
       pendingEvent = "";
       const s = Math.floor(t - rec.t0); $("rectime").textContent = pad(s / 60 | 0) + ":" + pad(s % 60);
     }
     drawOverlay(W, H, R);
+    $("faceTxt").textContent = faceSeen ? (landmarker ? "tracked" : "guide") : "not found";
     if (!faceSeen) { $("hint").textContent = "No face detected"; $("hint").style.display = "block"; }
   }
   schedule();
@@ -295,75 +323,131 @@ function drawOverlay(W, H, R) {
   vctx.lineWidth = lw;
   if (!landmarker) {
     const [x, y, w, h] = faceBox(W, H);
-    vctx.strokeStyle = "rgba(56,210,242,.55)"; vctx.setLineDash([6, 6]);
+    vctx.strokeStyle = "rgba(255,255,255,.7)"; vctx.setLineDash([6, 6]);
     vctx.beginPath(); vctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 2 * Math.PI); vctx.stroke();
     vctx.setLineDash([]);
   } else if (lm) {
-    vctx.fillStyle = "rgba(56,210,242,.75)"; const rr = Math.max(1.2, W / 420);
+    vctx.fillStyle = "rgba(255,255,255,.65)"; const rr = Math.max(1.1, W / 460);
     for (const i of DOTS) { vctx.beginPath(); vctx.arc(lm[i].x * W, lm[i].y * H, rr, 0, 6.2832); vctx.fill(); }
   }
   if (!R) return;
-  vctx.strokeStyle = "#38D2F2";
+  vctx.strokeStyle = "#00A9CC";
   const fs = Math.max(11, Math.round(W / 46));
   for (const n of ROI_NAMES) {
-    const [rx, ry, rw, rh] = R[n], c = Math.min(rw, rh) * 0.28;
-    vctx.beginPath();
-    for (const [px, py, sx, sy] of [[rx, ry, 1, 1], [rx + rw, ry, -1, 1], [rx, ry + rh, 1, -1], [rx + rw, ry + rh, -1, -1]]) {
-      vctx.moveTo(px + sx * c, py); vctx.lineTo(px, py); vctx.lineTo(px, py + sy * c);
-    }
-    vctx.stroke();
-    // label drawn un-mirrored
+    const [rx, ry, rw, rh] = R[n];
+    vctx.strokeRect(rx, ry, rw, rh);
     vctx.save(); vctx.translate(W, 0); vctx.scale(-1, 1);
-    vctx.font = `600 ${fs}px "Barlow Semi Condensed", Arial, sans-serif`; vctx.fillStyle = "#38D2F2";
-    vctx.fillText(TAG[n], W - (rx + rw), n === "forehead" ? ry - 6 : ry + rh + fs + 2);
+    const lx = W - (rx + rw), ly = n === "forehead" ? ry - fs - 6 : ry + rh + 4;
+    vctx.font = `600 ${fs}px "Barlow Semi Condensed", Arial, sans-serif`;
+    const tw = vctx.measureText(TAG[n]).width + 8;
+    vctx.fillStyle = "#00A9CC"; vctx.fillRect(lx, ly, tw, fs + 4);
+    vctx.fillStyle = "#fff"; vctx.fillText(TAG[n], lx + 4, ly + fs);
     vctx.restore();
   }
 }
 
-function process() {
+// ---- processing, once per second ----
+function psdColumn(f, p) {
+  const col = new Float32Array(NBINS); const step = (F_HI - F_LO) / NBINS;
+  for (let k = 0; k < f.length; k++) {
+    if (f[k] < F_LO || f[k] >= F_HI) continue;
+    const b = Math.floor((f[k] - F_LO) / step); if (p[k] > col[b]) col[b] = p[k];
+  }
+  let m = 1e-12; for (const v of col) m = Math.max(m, v);
+  for (let i = 0; i < NBINS; i++) col[i] /= m;
+  return col;
+}
+function process(tNow) {
   if (buf.length < 40) return;
-  const t = buf.map(b => b.t), tEnd = t[t.length - 1];
+  const tEnd = buf[buf.length - 1].t;
   const w = buf.filter(b => b.t >= tEnd - WIN);
   if (w[w.length - 1].t - w[0].t < 4) return;
   const r = DSP.resampleUniform(w.map(b => b.t), w.map(b => b.rgb), DSP.FS);
-  const out = DSP.processWindow(r.rgb, $("selAlgo").value, $("selPre").value);
+  const pre = $("selPre").value, P = DSP.PRESETS[pre];
+  const out = DSP.processWindow(r.rgb, $("selAlgo").value, pre);
+  const sp = DSP.estimateHR(out.filt, DSP.FS, P.low, P.high);
   const g = w.reduce((s, b) => s + b.rgb[1], 0) / w.length;
   const motion = w.reduce((s, b) => s + b.motion, 0) / w.length;
   const validRatio = Math.min(1, (w.reduce((s, b) => s + b.valid, 0) / w.length) / 0.8);
   const q = DSP.qualityIndex(out.snr, motion, g > 40 && g < 230, validRatio);
   state = { hr: out.hr, q, snr: out.snr, filt: out.filt };
+  const entry = { t: tNow, hr: out.hr, q, snr: out.snr, col: psdColumn(sp.f, sp.p) };
+  hist.push(entry); while (hist.length && hist[0].t < tNow - SPEC_SEC) hist.shift();
+  if (rec && rec.t0 !== null) rec.hist.push({ ...entry, t: tNow - rec.t0 });
   render(motion, g);
 }
 
 function render(motion, g) {
   const good = state.q >= 30;
   $("hr").textContent = isFinite(state.hr) && good ? state.hr.toFixed(0) : "--";
-  $("hr").style.opacity = isFinite(state.hr) && state.q < 60 ? ".6" : "1";
+  $("hr").style.color = state.q >= 60 ? "var(--ink)" : "var(--faint)";
   $("sqi").textContent = state.q.toFixed(0);
   $("snr").textContent = isFinite(state.snr) ? state.snr.toFixed(1) : "--";
-  $("qtxt").textContent = state.q >= 60 ? "signal good" : state.q >= 30 ? "signal uncertain" : "signal poor";
-  const seg = $("seg"), n = Math.round(state.q / 10);
-  seg.className = "seg" + (state.q >= 60 ? "" : state.q >= 30 ? " mid" : " low");
-  [...seg.children].forEach((e, i) => e.classList.toggle("on", i < n));
+  const col = state.q >= 60 ? "var(--ok)" : state.q >= 30 ? "var(--mid)" : "var(--bad)";
+  $("qtxt").textContent = state.q >= 60 ? "Signal good" : state.q >= 30 ? "Signal uncertain" : "Signal poor";
+  $("qtxt").style.color = col;
+  $("qbar").style.width = state.q.toFixed(0) + "%"; $("qbar").style.background = col;
   const msg = g < 40 ? "Low light · add frontal light" : g > 230 ? "Saturated · reduce light" : motion > 0.03 ? "Motion · hold still" : "";
   $("hint").textContent = msg; $("hint").style.display = msg ? "block" : "none";
-  drawWave();
+  drawWave(); drawSpec($("spec"), hist, -SPEC_SEC, 0, hist.length ? hist[hist.length - 1].t : 0, true);
 }
+
+// ---- plotting helpers (scientific figure style) ----
+const VIR = [[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]];
+function viridis(v) { v = Math.min(1, Math.max(0, v)); const x = v * 4, i = Math.min(3, Math.floor(x)), f = x - i, a = VIR[i], b = VIR[i + 1];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]; }
+function setup(c) {
+  const dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, W, H);
+  return { x, W, H };
+}
+function axes(x, box, xr, yr, xt, yt, xl, yl) {
+  const [L, T, R, B] = box;
+  x.font = '12px Barlow, Arial, sans-serif'; x.fillStyle = "#5F6B7A"; x.strokeStyle = "#E6EAEF"; x.lineWidth = 1;
+  const X = v => L + (v - xr[0]) / (xr[1] - xr[0]) * (R - L), Y = v => B - (v - yr[0]) / (yr[1] - yr[0]) * (B - T);
+  x.textAlign = "center"; x.textBaseline = "top";
+  for (const v of xt) { const px = Math.round(X(v)) + .5; x.beginPath(); x.moveTo(px, T); x.lineTo(px, B); x.stroke(); x.fillText(String(v), px, B + 4); }
+  x.textAlign = "right"; x.textBaseline = "middle";
+  for (const v of yt) { const py = Math.round(Y(v)) + .5; x.beginPath(); x.moveTo(L, py); x.lineTo(R, py); x.stroke(); x.fillText(String(v), L - 6, py); }
+  x.strokeStyle = "#B9C1CB"; x.strokeRect(L + .5, T + .5, R - L, B - T);
+  x.textAlign = "center"; x.textBaseline = "bottom"; if (xl) x.fillText(xl, (L + R) / 2, B + 34);
+  if (yl) { x.save(); x.translate(12, (T + B) / 2); x.rotate(-Math.PI / 2); x.textBaseline = "top"; x.fillText(yl, 0, -10); x.restore(); }
+  return { X, Y };
+}
+function ticks(a, b, n) { const span = b - a, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw)), st = [1, 2, 5, 10].map(m => m * mag).find(s => s >= raw);
+  const out = []; for (let v = Math.ceil(a / st) * st; v <= b + 1e-9; v += st) out.push(+v.toFixed(6)); return out; }
 
 function drawWave() {
-  const c = $("wave"), dpr = devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
-  c.width = W * dpr; c.height = H * dpr; const x = c.getContext("2d"); x.scale(dpr, dpr);
-  x.clearRect(0, 0, W, H);
-  x.strokeStyle = "#0E1A14"; x.lineWidth = 1;
-  for (let i = 1; i < 10; i++) { const px = Math.round(i * W / 10) + .5; x.beginPath(); x.moveTo(px, 0); x.lineTo(px, H); x.stroke(); }
-  for (let j = 1; j < 4; j++) { const py = Math.round(j * H / 4) + .5; x.beginPath(); x.moveTo(0, py); x.lineTo(W, py); x.stroke(); }
-  const s = state.filt; if (!s || s.length < 3) return;
-  let m = 0; for (const v of s) m += v; m /= s.length; let a = 1e-9; for (const v of s) a = Math.max(a, Math.abs(v - m));
-  x.strokeStyle = "#2EE66B"; x.lineWidth = 2; x.lineJoin = "round"; x.beginPath();
-  s.forEach((v, i) => { const px = i / (s.length - 1) * W, py = H / 2 + 8 - (v - m) / a * (H / 2 - 22); i ? x.lineTo(px, py) : x.moveTo(px, py); });
-  x.stroke();
+  const c = $("wave"), { x, W, H } = setup(c), box = [44, 10, W - 10, H - 40];
+  const s = state.filt, n = s ? s.length : 0, dur = n ? n / DSP.FS : 10;
+  const { X, Y } = axes(x, box, [-dur, 0], [-1.1, 1.1], ticks(-dur, 0, 5), [-1, 0, 1], "time (s)", "a.u.");
+  if (!n) return;
+  let m = 0; for (const v of s) m += v; m /= n; let a = 1e-9; for (const v of s) a = Math.max(a, Math.abs(v - m));
+  x.save(); x.beginPath(); x.rect(box[0], box[1], box[2] - box[0], box[3] - box[1]); x.clip();
+  x.strokeStyle = "#1F4FA3"; x.lineWidth = 1.8; x.lineJoin = "round"; x.beginPath();
+  s.forEach((v, i) => { const px = X(-dur + i / DSP.FS), py = Y((v - m) / a); i ? x.lineTo(px, py) : x.moveTo(px, py); });
+  x.stroke(); x.restore();
+}
+function drawSpec(c, h, t0, t1, tRef, relative) {
+  const { x, W, H } = setup(c), box = [44, 10, W - 10, H - 40];
+  const bpmLo = F_LO * 60, bpmHi = F_HI * 60;
+  const xr = relative ? [t0, t1] : [t0, t1];
+  const { X, Y } = axes(x, box, xr, [bpmLo, bpmHi], ticks(xr[0], xr[1], 6), [60, 90, 120, 150, 180, 210].filter(v => v <= bpmHi), relative ? "time (s)" : "time (s)", "bpm");
+  if (!h.length) return;
+  const [L, T, R, B] = box, bh = (B - T) / NBINS;
+  for (let j = 0; j < h.length; j++) {
+    const e = h[j], tt = relative ? e.t - tRef : e.t;
+    const gap = j ? Math.min(3, e.t - h[j - 1].t) : 1, xa = X(tt - gap), xb = X(tt);
+    if (xb < L || xa > R) continue;
+    for (let i = 0; i < NBINS; i++) { const [r, g, b] = viridis(e.col[i] ** 0.8); x.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`; x.fillRect(Math.max(L, xa) - 0.5, B - (i + 1) * bh, Math.min(R, xb) - Math.max(L, xa) + 1, bh + 0.6); }
+  }
+  x.fillStyle = "#fff";
+  for (const e of h) { if (!(e.q >= 30) || !isFinite(e.hr)) continue; const tt = relative ? e.t - tRef : e.t; const px = X(tt - 0.5), py = Y(e.hr); if (px < L || px > R) continue; x.beginPath(); x.arc(px, py, 2, 0, 6.2832); x.fill(); }
+  x.strokeStyle = "#B9C1CB"; x.strokeRect(L + .5, T + .5, R - L, B - T);
 }
 
+// ---- camera ----
 async function startCam() {
   $("camErr").textContent = "";
   try {
@@ -385,32 +469,36 @@ async function lockCamera() {
     else lockMsg = "exposure lock n/a";
   } catch { lockMsg = "exposure lock failed"; }
 }
+function camSettings() { return track ? track.getSettings() : {}; }
 function statLine() {
   if (!track) return;
-  const s = track.getSettings();
+  const s = camSettings();
   $("stat").textContent = `CAM ${s.width}×${s.height} · ${s.frameRate ? s.frameRate.toFixed(0) : "?"} fps · ${lockMsg} · face ${trackMode} · fs ${DSP.FS} Hz · v${VERSION}`;
 }
 setInterval(statLine, 2000);
 
+// ---- recording, CSV ----
 function csvText(r) {
-  const meta = { app_version: VERSION, created: r.created, platform: navigator.userAgent, camera_settings: JSON.stringify(track ? track.getSettings() : {}), exposure: lockMsg,
+  const meta = { app_version: VERSION, created: r.created, platform: navigator.userAgent, camera_settings: JSON.stringify(r.cam), exposure: r.lock, face_tracking: r.face,
     algorithm: r.algo, filter_preset: r.pre, filter_note: DSP.PRESETS[r.pre].note, processing_fs_hz: DSP.FS, window_s: WIN };
   const head = ["t_s", "frame", "face", ...ROI_NAMES.flatMap(n => ["R", "G", "B", "valid"].map(c => `${c}_${n}`)), "hr_bpm", "quality", "snr_db", "event"];
   return Object.entries(meta).map(([k, v]) => `# ${k}: ${v}`).join("\n") + "\n" + head.join(",") + "\n" + r.rows.map(x => x.join(",")).join("\n") + "\n";
 }
-
 $("btnStart").onclick = startCam;
 $("btnRec").onclick = () => {
   if (!rec) {
     const d = new Date();
-    rec = { t0: null, rows: [], algo: $("selAlgo").value, pre: $("selPre").value, events: 0,
-      created: d.toLocaleString(), name: `rppg_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.csv` };
+    rec = { t0: null, rows: [], hist: [], eventList: [], algo: $("selAlgo").value, pre: $("selPre").value, events: 0, start: d,
+      created: d.toLocaleString(), id: `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,
+      cam: camSettings(), lock: lockMsg, face: trackMode };
+    rec.name = `rppg_${rec.id.replace("-", "_")}.csv`;
     $("btnRec").textContent = "Stop"; $("btnRec").classList.add("on");
     $("btnEvt").disabled = false; $("selAlgo").disabled = $("selPre").disabled = true; setMode("REC");
   } else {
-    sessions.unshift(rec); rec = null; renderList();
+    rec.end = new Date(); sessions.unshift(rec); const done = rec; rec = null; renderList();
     $("btnRec").textContent = "Record"; $("btnRec").classList.remove("on");
     $("btnEvt").disabled = true; $("selAlgo").disabled = $("selPre").disabled = false; setMode("LIVE");
+    if (done.hist.length >= 3) openReport(done);
   }
 };
 $("btnEvt").onclick = () => { if (rec) { rec.events++; pendingEvent = "E" + rec.events; $("btnEvt").textContent = `Event mark · E${rec.events}`; } };
@@ -420,11 +508,12 @@ function renderList() {
   sessions.forEach(s => {
     const li = document.createElement("li"), dur = s.rows.length ? s.rows[s.rows.length - 1][0] : 0;
     const info = document.createElement("div");
-    const a = document.createElement("span"); a.className = "num"; a.textContent = s.name;
-    const b = document.createElement("em"); b.textContent = `  ${(+dur).toFixed(0)} s · ${s.rows.length} frames · ${s.algo} · ${s.pre} · ${s.events} events`;
+    const a = document.createElement("span"); a.className = "num"; a.textContent = "Session " + s.id;
+    const b = document.createElement("em"); b.textContent = `  ·  ${(+dur).toFixed(0)} s · ${s.algo} · ${s.pre} · ${s.events} events`;
     info.append(a, b);
     const acts = document.createElement("div"); acts.className = "acts";
-    const dl = document.createElement("button"); dl.textContent = "Download CSV"; dl.onclick = () => download(s); acts.append(dl);
+    const rp = document.createElement("button"); rp.textContent = "Report"; rp.onclick = () => openReport(s); rp.disabled = s.hist.length < 3; acts.append(rp);
+    const dl = document.createElement("button"); dl.textContent = "CSV"; dl.onclick = () => download(s); acts.append(dl);
     if (navigator.canShare) { const sh = document.createElement("button"); sh.textContent = "Share"; sh.onclick = () => share(s); acts.append(sh); }
     li.append(info, acts); ul.append(li);
   });
@@ -439,7 +528,67 @@ async function share(s) {
   const f = new File([csvText(s)], s.name, { type: "text/csv" });
   try { if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: s.name }); else download(s); } catch { }
 }
-drawWave();
+
+// ---- session report ----
+const esc = v => String(v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+function quant(a, q) { const s = [...a].sort((x, y) => x - y); if (!s.length) return NaN; const i = (s.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); }
+function openReport(s) {
+  const h = s.hist, dur = s.rows.length ? +s.rows[s.rows.length - 1][0] : 0;
+  const okHr = h.filter(e => e.q >= 60 && isFinite(e.hr)).map(e => e.hr);
+  const allQ = h.map(e => e.q), allSnr = h.filter(e => isFinite(e.snr)).map(e => e.snr);
+  const pctGood = h.length ? 100 * h.filter(e => e.q >= 60).length / h.length : 0;
+  const frames = s.rows.length, fps = dur > 0 ? frames / dur : NaN, faceFr = frames ? 100 * s.rows.filter(r => r[2] === 1).length / frames : 0;
+  const cam = s.cam || {};
+  const f1 = v => isFinite(v) ? v.toFixed(1) : "–", f0 = v => isFinite(v) ? v.toFixed(0) : "–";
+  const meta = [
+    ["Session ID", s.id], ["Start", s.start.toLocaleString()], ["Duration", `${dur.toFixed(1)} s · ${frames} frames · ${f1(fps)} fps effective`],
+    ["Algorithm", s.algo], ["Band-pass filter", `${s.pre} — ${DSP.PRESETS[s.pre].note}`], ["Processing", `resampled to ${DSP.FS} Hz · ${WIN} s window · Welch PSD`],
+    ["Face tracking", `${s.face} · face found in ${f0(faceFr)}% of frames`], ["Camera", `${cam.width || "?"}×${cam.height || "?"} @ ${cam.frameRate ? cam.frameRate.toFixed(0) : "?"} fps · ${s.lock}`],
+    ["Device", navigator.userAgent], ["App version", `rPPG Lab v${VERSION}`]];
+  const ev = s.eventList.length ? s.eventList.map(([t, l]) => `${esc(l)} at ${t.toFixed(1)} s`).join(" · ") : "none";
+  $("rp").innerHTML = `
+    <div class="bar2"><button id="rpPrint">Print / Save PDF</button><button id="rpClose">Close</button></div>
+    <h1>rPPG Lab · Session report</h1>
+    <p class="meta1">Session ${esc(s.id)} · ${esc(s.start.toLocaleString())}</p>
+    <div class="stats">
+      <div><span class="lbl">Median HR</span><b>${f0(quant(okHr, .5))}</b><span class="cap">bpm · IQR ${f0(quant(okHr, .25))}–${f0(quant(okHr, .75))}</span></div>
+      <div><span class="lbl">Good-quality time</span><b>${f0(pctGood)}%</b><span class="cap">SQI ≥ 60</span></div>
+      <div><span class="lbl">Median SQI</span><b>${f0(quant(allQ, .5))}</b><span class="cap">/100</span></div>
+      <div><span class="lbl">Median SNR</span><b>${f1(quant(allSnr, .5))}</b><span class="cap">dB</span></div>
+    </div>
+    <h2>Acquisition</h2>
+    <table>${meta.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join("")}<tr><th>Events</th><td>${ev}</td></tr></table>
+    <h2>Figure 1 · Heart rate</h2><canvas id="rpHr"></canvas>
+    <p class="cap">Heart rate per 10-s window. Filled points: SQI ≥ 60; open points: 30–60; windows below 30 omitted. Dashed lines: event marks.</p>
+    <h2>Figure 2 · Signal quality</h2><canvas id="rpQ"></canvas>
+    <p class="cap">Signal quality index (0–100) per window; shaded band: good quality (≥ 60).</p>
+    <h2>Figure 3 · Spectrogram</h2><canvas id="rpSpec"></canvas>
+    <p class="cap">Normalised Welch power spectral density of the filtered rPPG signal, 36–216 bpm; white points: estimated heart rate.</p>
+    <p class="disc">Generated by rPPG Lab, a research tool for remote photoplethysmography. Not a medical device; not for diagnosis or treatment. © 2026 Pietro Chierico. All rights reserved.</p>`;
+  $("report").classList.add("open");
+  $("rpClose").onclick = () => $("report").classList.remove("open");
+  $("rpPrint").onclick = () => window.print();
+  requestAnimationFrame(() => {
+    const T = Math.max(dur, h[h.length - 1].t, 5);
+    // Figure 1
+    { const c = $("rpHr"), { x, W, H } = setup(c), box = [50, 12, W - 14, H - 40];
+      const hs = h.filter(e => e.q >= 30 && isFinite(e.hr)).map(e => e.hr), lo = Math.max(30, Math.floor(((hs.length ? Math.min(...hs) : 60) - 10) / 10) * 10), hi = Math.min(220, Math.ceil(((hs.length ? Math.max(...hs) : 100) + 10) / 10) * 10);
+      const { X, Y } = axes(x, box, [0, T], [lo, hi], ticks(0, T, 6), ticks(lo, hi, 4), "time (s)", "HR (bpm)");
+      x.strokeStyle = "#9AA4B1"; x.setLineDash([4, 4]); for (const [t] of s.eventList) { x.beginPath(); x.moveTo(X(t), box[1]); x.lineTo(X(t), box[3]); x.stroke(); } x.setLineDash([]);
+      x.strokeStyle = "#1F4FA3"; x.lineWidth = 1.2; x.beginPath(); let st = false;
+      for (const e of h) { if (e.q >= 30 && isFinite(e.hr)) { st ? x.lineTo(X(e.t), Y(e.hr)) : x.moveTo(X(e.t), Y(e.hr)); st = true; } else st = false; } x.stroke();
+      for (const e of h) { if (!(e.q >= 30) || !isFinite(e.hr)) continue; x.beginPath(); x.arc(X(e.t), Y(e.hr), 3, 0, 6.2832); if (e.q >= 60) { x.fillStyle = "#1F4FA3"; x.fill(); } else { x.fillStyle = "#fff"; x.fill(); x.strokeStyle = "#1F4FA3"; x.stroke(); } } }
+    // Figure 2
+    { const c = $("rpQ"), { x, W, H } = setup(c), box = [50, 12, W - 14, H - 40];
+      const { X, Y } = axes(x, box, [0, T], [0, 100], ticks(0, T, 6), [0, 30, 60, 100], "time (s)", "SQI");
+      x.fillStyle = "rgba(30,142,90,.08)"; x.fillRect(box[0], Y(100), box[2] - box[0], Y(60) - Y(100));
+      x.strokeStyle = "#111827"; x.lineWidth = 1.4; x.beginPath(); h.forEach((e, i) => i ? x.lineTo(X(e.t), Y(e.q)) : x.moveTo(X(e.t), Y(e.q))); x.stroke(); }
+    // Figure 3
+    drawSpec($("rpSpec"), h, 0, T, 0, false);
+  });
+}
+drawWave(); drawSpec($("spec"), hist, -SPEC_SEC, 0, 0, true);
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { drawWave(); drawSpec($("spec"), hist, -SPEC_SEC, 0, hist.length ? hist[hist.length - 1].t : 0, true); }, 150); });
 }
 </script>
 </body>
