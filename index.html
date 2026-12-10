@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- rPPG Lab · © 2026 Pietro Chierico. All rights reserved. -->
+<!-- rPPG Lab · © 2026 Pietro Chierico. Licensed under AGPL-3.0. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -7,7 +7,7 @@
 <title>rPPG Lab – Pietro Chierico</title>
 <meta name="description" content="rPPG Lab, by Pietro Chierico (PhD student in Biomedical Engineering, Universitat Politècnica de València): a research web app for remote photoplethysmography that estimates heart rate from the face camera with access to raw RGB signals. White paper in preparation.">
 <meta name="author" content="Pietro Chierico">
-<meta name="copyright" content="© 2026 Pietro Chierico. All rights reserved.">
+<meta name="copyright" content="© 2026 Pietro Chierico. Licensed under AGPL-3.0.">
 <link rel="canonical" href="https://pietrochierico.github.io/rppg-lab/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Pietro Chierico">
@@ -19,7 +19,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
  {"@type":"Person","@id":"https://pietrochierico.github.io/#person","name":"Pietro Chierico","url":"https://pietrochierico.github.io/","image":"https://pietrochierico.github.io/files/profile.jpg","jobTitle":"PhD Student in Biomedical Engineering","affiliation":{"@type":"CollegeOrUniversity","name":"Universitat Politècnica de València"},"sameAs":["https://orcid.org/0009-0006-9076-8532","https://github.com/PietroChierico","https://www.linkedin.com/in/pietro-chierico-a94023193/","https://www.researchgate.net/profile/Pietro-Chierico-3"]},
- {"@type":"SoftwareApplication","name":"rPPG Lab","url":"https://pietrochierico.github.io/rppg-lab/app/","screenshot":"https://pietrochierico.github.io/rppg-lab/assets/rppg-lab-desktop.webp","applicationCategory":"HealthApplication","operatingSystem":"Web browser (iOS, Android, Windows, macOS)","description":"Research web app for remote photoplethysmography (rPPG): heart rate from the face camera with access to raw RGB traces, selectable algorithms and locked band-pass filters.","author":{"@id":"https://pietrochierico.github.io/#person"},"copyrightHolder":{"@id":"https://pietrochierico.github.io/#person"},"copyrightYear":2026,"softwareVersion":"0.1","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}},
+ {"@type":"SoftwareApplication","name":"rPPG Lab","url":"https://pietrochierico.github.io/rppg-lab/app/","screenshot":"https://pietrochierico.github.io/rppg-lab/assets/rppg-lab-desktop.webp","applicationCategory":"HealthApplication","operatingSystem":"Web browser (iOS, Android, Windows, macOS)","description":"Research web app for remote photoplethysmography (rPPG): heart rate from the face camera with access to raw RGB traces, selectable algorithms and locked band-pass filters.","author":{"@id":"https://pietrochierico.github.io/#person"},"copyrightHolder":{"@id":"https://pietrochierico.github.io/#person"},"copyrightYear":2026,"softwareVersion":"0.5.0","license":"https://www.gnu.org/licenses/agpl-3.0.html","codeRepository":"https://github.com/PietroChierico/rppg-lab","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}},
  {"@type":"ScholarlyArticle","name":"rPPG Lab: a research tool for remote photoplethysmography with raw RGB data access","author":{"@id":"https://pietrochierico.github.io/#person"},"creativeWorkStatus":"In preparation","datePublished":"2026"}
 ]}
 </script>
@@ -198,7 +198,7 @@ hr_bpm, quality, snr_db, ref_hr_bpm, event</pre>
   <p>Single-session agreement figures describe that session only. Studies on participants other than the investigator require approval from the relevant research ethics committee and informed consent.</p>
 
   <h2 id="use">Intended use</h2>
-  <p>rPPG Lab is a research and wellness tool. It is not a medical device and is not intended for diagnosis or treatment. Measurements depend on lighting, motion and camera hardware; the quality index is provided to help judge each recording.</p>
+  <p>rPPG Lab is free software, released under the GNU Affero General Public License v3.0; the source code is on <a href="https://github.com/PietroChierico/rppg-lab">GitHub</a>. It is a research and wellness tool. It is not a medical device and is not intended for diagnosis or treatment. Measurements depend on lighting, motion and camera hardware; the quality index is provided to help judge each recording.</p>
 
 <style>
 .cite{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin:12px 0}
@@ -242,7 +242,7 @@ hr_bpm, quality, snr_db, ref_hr_bpm, event</pre>
 footer{border-top:1px solid #e9ecef;background:var(--soft);color:var(--mute);font-size:15px}
 footer .in{max-width:1180px;margin:0 auto;padding:18px 24px;display:flex;flex-wrap:wrap;gap:6px 18px;justify-content:space-between}
 </style>
-<footer><div class="in"><span>© 2026 Pietro Chierico. All rights reserved.</span><span>rPPG Lab is a research and wellness tool, not a medical device.</span></div></footer>
+<footer><div class="in"><span>© 2026 Pietro Chierico. Source code under the <a href="https://github.com/PietroChierico/rppg-lab/blob/main/LICENSE">GNU AGPL-3.0</a>.</span><span>rPPG Lab is a research and wellness tool, not a medical device.</span></div></footer>
 
 <script>
 {
