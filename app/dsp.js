@@ -1,4 +1,4 @@
-/* © 2026 Pietro Chierico. All rights reserved.
+/* © 2026 Pietro Chierico. Licensed under AGPL-3.0.
    No part of this software may be copied, modified or distributed without written permission. */
 /* rPPG Lab – signal processing (JavaScript port of rppg/*.py, same results).
    Algorithms: POS, LGI, OMIT, GRGB, CHROM, GREEN.
