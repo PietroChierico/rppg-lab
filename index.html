@@ -89,7 +89,7 @@ h1{font-size:clamp(34px,4.6vw,44px);font-weight:600;color:var(--head);margin:0;l
   <div class="meta">
     <div><small>Author</small><span><a href="https://pietrochierico.github.io/">Pietro Chierico</a></span></div>
     <div><small>Affiliation</small><span>Universitat Politècnica de València</span></div>
-    <div><small>Status</small><span>v0.1 · <span class="wip"><i></i>White paper in preparation</span></span></div>
+    <div><small>Status</small><span>v0.5 · <span class="wip"><i></i>White paper in preparation</span></span></div>
   </div>
   <div class="btns">
     <a class="btn p" href="app/">Open the app</a>
@@ -119,7 +119,7 @@ figcaption{font-size:15px;color:var(--mute);margin-top:8px}
   </div>
 
 <style>
-ul.feat{padding-left:20px;margin:8px 0}ul.feat li{margin:6px 0}
+.feat{padding-left:20px;margin:8px 0}.feat li{margin:6px 0}
 table{width:100%;border-collapse:collapse;font-size:16px;margin:10px 0}
 th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--head);font-weight:600;border-bottom:2px solid var(--line)}
@@ -173,7 +173,29 @@ pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;paddin
 R_forehead, G_forehead, B_forehead, valid_forehead,
 R_cheek_l,  G_cheek_l,  B_cheek_l,  valid_cheek_l,
 R_cheek_r,  G_cheek_r,  B_cheek_r,  valid_cheek_r,
-hr_bpm, quality, snr_db, event</pre>
+hr_bpm, quality, snr_db, ref_hr_bpm, event</pre>
+
+  <h2 id="validation">Validation with a reference chest strap</h2>
+  <p>rPPG Lab can record a Polar H10 chest strap at the same time as the camera, so that every session carries its own ECG-derived reference. The strap is paired over Web Bluetooth directly from the app; no other software is needed.</p>
+  <h3>What is recorded</h3>
+  <table class="stack"><thead><tr><th>Stream</th><th>Content</th><th>File</th></tr></thead><tbody>
+    <tr><td data-l="Stream">Heart rate and RR intervals</td><td data-l="Content">Beat-to-beat RR intervals and heart rate from the standard Bluetooth heart-rate service</td><td data-l="File"><code>*_h10_rr.csv</code></td></tr>
+    <tr><td data-l="Stream">Raw ECG</td><td data-l="Content">Single-lead ECG at 130 Hz in microvolts, when the strap allows streaming</td><td data-l="File"><code>*_h10_ecg.csv</code></td></tr>
+    <tr><td data-l="Stream">Reference per frame</td><td data-l="Content">Latest strap heart rate next to each camera frame</td><td data-l="File">main CSV, <code>ref_hr_bpm</code></td></tr>
+  </tbody></table>
+  <p>All streams share one clock: seconds from the first camera frame of the session. Bluetooth timestamps are arrival times, so beat-level timing should be taken from the ECG file.</p>
+  <h3>Agreement in the session report</h3>
+  <p>When a strap is connected, the session report adds an agreement section computed on 10-s windows: mean absolute error, Bland–Altman bias and 95% limits of agreement, Pearson correlation, percentage of windows within ±5 bpm and coverage (share of windows with an acceptable quality index). The reference heart rate of each window is 60 divided by the mean RR interval in the same window.</p>
+  <h3>Suggested protocol</h3>
+  <ol class="feat">
+    <li>Moisten the strap electrodes and wear it for two minutes before starting.</li>
+    <li>Open the app in a browser with Web Bluetooth: Chrome or Edge on a laptop or Android phone; on iPhone, the Bluefy browser.</li>
+    <li>Press <b>Connect Polar H10</b>, then start the camera and wait until the quality index is stable.</li>
+    <li>Record conditions separately, for example 5 min seated rest, 2 min talking, 2 min head movement and 5 min recovery after light exercise, marking each change with an event.</li>
+    <li>Repeat under different lighting (window daylight, office light, dim light) and note skin tone on a standard scale in your own study records.</li>
+    <li>Export the main CSV, the RR file and the ECG file, and analyse them offline.</li>
+  </ol>
+  <p>Single-session agreement figures describe that session only. Studies on participants other than the investigator require approval from the relevant research ethics committee and informed consent.</p>
 
   <h2 id="use">Intended use</h2>
   <p>rPPG Lab is a research and wellness tool. It is not a medical device and is not intended for diagnosis or treatment. Measurements depend on lighting, motion and camera hardware; the quality index is provided to help judge each recording.</p>
@@ -213,7 +235,7 @@ hr_bpm, quality, snr_db, event</pre>
     </div>
   </div>
 </article>
-<aside class="toc"><b>On this page</b><a href="#screenshots">Screenshots</a><a href="#features">Key features</a><a href="#method">Pipeline</a><a href="#data">Data format</a><a href="#use">Intended use</a><a href="#white-paper">White paper</a><a href="#author">Author</a></aside>
+<aside class="toc"><b>On this page</b><a href="#screenshots">Screenshots</a><a href="#features">Key features</a><a href="#method">Pipeline</a><a href="#data">Data format</a><a href="#validation">Validation</a><a href="#use">Intended use</a><a href="#white-paper">White paper</a><a href="#author">Author</a></aside>
 </div>
 
 <style>
