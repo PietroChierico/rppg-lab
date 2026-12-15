@@ -42,6 +42,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 .top .sub{color:var(--mute);font-size:14px}
 .top .grow{flex:1}
 .chip{font-weight:600;letter-spacing:.07em;font-size:12px;padding:3px 8px;border:1px solid var(--line);border-radius:3px;color:var(--mute)}
+.chip.wip{color:#8A5A00;border-color:#F1D9A6;background:#FFF8E8}
 .chip.live{color:var(--ok);border-color:#BFE3CF;background:#F0FAF4}
 .chip.rec{color:#fff;background:var(--rec);border-color:var(--rec)}
 .chip.rec::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#fff;margin-right:6px;vertical-align:1px;animation:bl 1s steps(2) infinite}
@@ -51,6 +52,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 <header class="top">
   <span class="brand">r<i>PPG</i> Lab</span>
   <span class="sub">Remote photoplethysmography · research acquisition</span>
+  <span class="chip wip" title="Early preview: features may change before the white paper">WORK IN PROGRESS</span>
   <span class="grow"></span>
   <span class="chip" id="mode">STANDBY</span>
   <span class="num" id="rectime" style="display:none">00:00</span>
@@ -116,6 +118,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
     <div class="cfg">
       <label><span class="lbl">Algorithm</span><select id="selAlgo"></select></label>
       <label><span class="lbl">Band-pass (locked)</span><select id="selPre"></select></label>
+      <label><span class="lbl">Duration</span><select id="selDur"><option value="0">Free (stop manually)</option><option value="30">30 s</option><option value="60">1 min</option><option value="180" selected>3 min</option><option value="300">5 min</option></select></label>
       <small id="preNote"></small>
     </div>
   </section>
@@ -159,7 +162,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 </main>
 <footer class="foot">
   <span class="num" id="stat">camera off</span>
-  <span>Research use only · not a medical device · <a href="../">About</a> · © 2026 Pietro Chierico</span>
+  <span>Work in progress · early preview, not yet validated · research use only · not a medical device · <a href="../">About</a> · © 2026 Pietro Chierico</span>
 </footer>
 
 <style>
@@ -194,7 +197,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 <script src="dsp.js"></script>
 <script>
 {
-const VERSION = "0.5.0", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
+const VERSION = "0.6.0", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
 const LAYOUT = { forehead: [0.30, 0.08, 0.70, 0.22], cheek_l: [0.15, 0.50, 0.38, 0.70], cheek_r: [0.62, 0.50, 0.85, 0.70] };
 const TAG = { forehead: "FH", cheek_l: "RC", cheek_r: "LC" }; // subject anatomy: image-left = right cheek
 const F_LO = 0.6, F_HI = 3.6, NBINS = 96, SPEC_SEC = 60;       // spectrogram band 36–216 bpm
@@ -281,6 +284,7 @@ function motionScore(W, H) {
 
 function onFrame(now) {
   if (!running) return;
+  lastFrameAt = performance.now();
   const W = video.videoWidth, H = video.videoHeight;
   if (W && H) {
     if (view.width !== W) { view.width = W; view.height = H; }
@@ -308,7 +312,9 @@ function onFrame(now) {
         state.hr.toFixed(2), state.q.toFixed(1), state.snr.toFixed(2), ref && t - ref.last < 3 ? ref.hr : "", pendingEvent]);
       if (pendingEvent) rec.eventList.push([t - rec.t0, pendingEvent]);
       pendingEvent = "";
-      const s = Math.floor(t - rec.t0); $("rectime").textContent = pad(s / 60 | 0) + ":" + pad(s % 60);
+      const el = t - rec.t0, s = Math.floor(el), D = rec.dur;
+      $("rectime").textContent = pad(s / 60 | 0) + ":" + pad(s % 60) + (D ? " / " + pad(D / 60 | 0) + ":" + pad(D % 60) : "");
+      if (D && el >= D && !rec.stopping) { rec.stopping = true; setTimeout(() => { if (rec) $("btnRec").onclick(); }, 0); }
     }
     drawOverlay(W, H, R);
     $("faceTxt").textContent = faceSeen ? (landmarker ? "tracked" : "guide") : "not found";
@@ -457,11 +463,30 @@ async function startCam() {
     const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: "user", width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } } });
     track = st.getVideoTracks()[0]; video.srcObject = st; await video.play();
     running = true; $("start").style.display = "none"; $("btnRec").disabled = false; setMode("LIVE");
-    schedule(); setTimeout(lockCamera, 2500); statLine();
+    track.addEventListener("ended", () => { $("hint").textContent = "Camera stopped by the system · reload the page"; $("hint").style.display = "block"; });
+    video.addEventListener("pause", () => { if (running) video.play().catch(() => {}); });
+    keepAwake(); schedule(); setTimeout(lockCamera, 2500); statLine();
   } catch (e) {
     $("camErr").textContent = "Camera not available (" + (e && e.name ? e.name : e) + "). Open over https and allow camera access.";
   }
 }
+// keep the screen on: phones lock the screen after a few minutes without touches, which stops the camera
+let wakeLock = null, wakeMsg = "screen lock: off";
+async function keepAwake() {
+  try {
+    if ("wakeLock" in navigator) {
+      wakeLock = await navigator.wakeLock.request("screen"); wakeMsg = "screen kept on";
+      wakeLock.addEventListener("release", () => { wakeMsg = "screen lock: released"; });
+    } else wakeMsg = "screen lock not available";
+  } catch { wakeMsg = "screen lock not available"; }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && running) { keepAwake(); if (video.paused) video.play().catch(() => {}); } });
+// watchdog: restart the frame loop if the browser dropped it
+let lastFrameAt = 0;
+setInterval(() => {
+  if (!running || document.visibilityState !== "visible") return;
+  if (performance.now() - lastFrameAt > 2500) { if (video.paused) video.play().catch(() => {}); lastFrameAt = performance.now(); schedule(); }
+}, 1000);
 let lockMsg = "auto exposure";
 async function lockCamera() {
   try {
@@ -476,7 +501,7 @@ function camSettings() { return track ? track.getSettings() : {}; }
 function statLine() {
   if (!track) return;
   const s = camSettings();
-  $("stat").textContent = `CAM ${s.width}×${s.height} · ${s.frameRate ? s.frameRate.toFixed(0) : "?"} fps · ${lockMsg} · face ${trackMode} · fs ${DSP.FS} Hz · v${VERSION}`;
+  $("stat").textContent = `CAM ${s.width}×${s.height} · ${s.frameRate ? s.frameRate.toFixed(0) : "?"} fps · ${lockMsg} · ${wakeMsg} · face ${trackMode} · fs ${DSP.FS} Hz · v${VERSION}`;
 }
 setInterval(statLine, 2000);
 
@@ -551,7 +576,7 @@ setInterval(() => {
 // ---- recording, CSV ----
 function csvText(r) {
   const meta = { app_version: VERSION, created: r.created, platform: navigator.userAgent, camera_settings: JSON.stringify(r.cam), exposure: r.lock, face_tracking: r.face,
-    reference: r.refName || "none", algorithm: r.algo, filter_preset: r.pre, filter_note: DSP.PRESETS[r.pre].note, processing_fs_hz: DSP.FS, window_s: WIN };
+    planned_duration_s: r.dur || "free", reference: r.refName || "none", algorithm: r.algo, filter_preset: r.pre, filter_note: DSP.PRESETS[r.pre].note, processing_fs_hz: DSP.FS, window_s: WIN };
   const head = ["t_s", "frame", "face", ...ROI_NAMES.flatMap(n => ["R", "G", "B", "valid"].map(c => `${c}_${n}`)), "hr_bpm", "quality", "snr_db", "ref_hr_bpm", "event"];
   return Object.entries(meta).map(([k, v]) => `# ${k}: ${v}`).join("\n") + "\n" + head.join(",") + "\n" + r.rows.map(x => x.join(",")).join("\n") + "\n";
 }
@@ -561,14 +586,14 @@ $("btnRec").onclick = () => {
     const d = new Date();
     rec = { t0: null, rows: [], hist: [], eventList: [], algo: $("selAlgo").value, pre: $("selPre").value, events: 0, start: d,
       created: d.toLocaleString(), id: `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,
-      cam: camSettings(), lock: lockMsg, face: trackMode, refRows: [], ecgRows: [], refName: ref ? ref.name + (ref.ecg ? " (HR, RR, ECG)" : " (HR, RR)") : "" };
+      dur: +$("selDur").value, cam: camSettings(), lock: lockMsg, face: trackMode, refRows: [], ecgRows: [], refName: ref ? ref.name + (ref.ecg ? " (HR, RR, ECG)" : " (HR, RR)") : "" };
     rec.name = `rppg_${rec.id.replace("-", "_")}.csv`;
-    $("btnRec").textContent = "Stop"; $("btnRec").classList.add("on");
-    $("btnEvt").disabled = false; $("selAlgo").disabled = $("selPre").disabled = true; setMode("REC");
+    $("btnRec").textContent = rec.dur ? "Stop early" : "Stop"; $("btnRec").classList.add("on");
+    $("btnEvt").disabled = false; $("selAlgo").disabled = $("selPre").disabled = $("selDur").disabled = true; setMode("REC");
   } else {
     rec.end = new Date(); sessions.unshift(rec); const done = rec; rec = null; renderList();
     $("btnRec").textContent = "Record"; $("btnRec").classList.remove("on");
-    $("btnEvt").disabled = true; $("selAlgo").disabled = $("selPre").disabled = false; setMode("LIVE");
+    $("btnEvt").disabled = true; $("selAlgo").disabled = $("selPre").disabled = $("selDur").disabled = false; setMode("LIVE");
     if (done.hist.length >= 3) openReport(done);
   }
 };
@@ -606,6 +631,62 @@ async function share(s) {
   try { if (navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: s.name }); else download(s); } catch { }
 }
 
+// ---- PDF of the session report, built on the device (works where printing is blocked, e.g. home-screen web apps) ----
+const JSPDF = QS.get("jspdf") || "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+function loadJsPdf() {
+  if (window.jspdf) return Promise.resolve(window.jspdf);
+  return new Promise((ok, ko) => { const sc = document.createElement("script"); sc.src = JSPDF; sc.onload = () => ok(window.jspdf); sc.onerror = ko; document.head.append(sc); });
+}
+async function savePdf(s, meta, evText) {
+  const btn = $("rpPdf"); btn.disabled = true; btn.textContent = "Preparing…";
+  try {
+    const { jsPDF } = await loadJsPdf();
+    const doc = new jsPDF({ unit: "mm", format: "a4" }), W = 210, M = 16, CW = W - 2 * M; let y = M;
+    const san = t => String(t).replace(/≥/g, ">=").replace(/≤/g, "<=").replace(/−/g, "-").replace(/[^\x00-\xFF–—…·±×µ’“”]/g, "?");
+    const T = doc.text.bind(doc); doc.text = (t, ...r) => T(Array.isArray(t) ? t.map(san) : san(t), ...r);
+    const need = h => { if (y + h > 297 - M) { doc.addPage(); y = M; } };
+    doc.setFont("helvetica", "bold"); doc.setFontSize(16); doc.text("rPPG Lab · Session report", M, y + 5); y += 11;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(9.5); doc.setTextColor(90);
+    doc.text(`Session ${s.id} · ${s.start.toLocaleString()}`, M, y); y += 8; doc.setTextColor(0);
+    const stats = [...document.querySelectorAll("#rp .stats div")].map(d => [d.querySelector(".lbl").textContent, d.querySelector("b").textContent, d.querySelector(".cap").textContent]);
+    const groups = [stats.slice(0, 4), stats.slice(4)].filter(g => g.length);
+    for (const g of groups) {
+      need(18); const bw = CW / 4;
+      g.forEach((st, i) => { const x = M + i * bw; doc.setDrawColor(221); doc.rect(x, y, bw - 2, 16);
+        doc.setFontSize(7.5); doc.setTextColor(95); doc.text(st[0].toUpperCase(), x + 2, y + 4.5);
+        doc.setFontSize(13); doc.setTextColor(0); doc.text(st[1], x + 2, y + 10.5);
+        doc.setFontSize(7); doc.setTextColor(95); doc.text(doc.splitTextToSize(st[2], bw - 5)[0] || "", x + 2, y + 14.3); });
+      y += 20; doc.setTextColor(0);
+    }
+    doc.setFontSize(11); doc.setFont("helvetica", "bold"); need(8); doc.text("Acquisition", M, y + 4); y += 8; doc.setFont("helvetica", "normal"); doc.setFontSize(8.5);
+    for (const [k, v] of [...meta, ["Events", evText.replace(/<[^>]*>/g, "")]]) {
+      const lines = doc.splitTextToSize(String(v), CW - 45); need(lines.length * 4 + 1.5);
+      doc.setTextColor(95); doc.text(String(k), M, y + 3); doc.setTextColor(0); doc.text(lines, M + 45, y + 3); y += lines.length * 4 + 1.5;
+    }
+    y += 3;
+    for (const cv of document.querySelectorAll("#rp canvas")) {
+      const head = cv.previousElementSibling && cv.previousElementSibling.tagName === "H2" ? cv.previousElementSibling.textContent : "";
+      const cap = cv.nextElementSibling && cv.nextElementSibling.classList.contains("cap") ? cv.nextElementSibling.textContent : "";
+      const h = CW * cv.height / cv.width, capLines = doc.splitTextToSize(cap, CW);
+      need(8 + h + capLines.length * 3.6 + 4);
+      doc.setFont("helvetica", "bold"); doc.setFontSize(10.5); doc.text(head, M, y + 4); y += 7; doc.setFont("helvetica", "normal");
+      doc.addImage(cv.toDataURL("image/png"), "PNG", M, y, CW, h); y += h + 3;
+      doc.setFontSize(8); doc.setTextColor(95); doc.text(capLines, M, y + 2.5); doc.setTextColor(0); y += capLines.length * 3.6 + 5;
+    }
+    need(12); doc.setFontSize(7.5); doc.setTextColor(110);
+    doc.text(doc.splitTextToSize("Generated by rPPG Lab, a research tool for remote photoplethysmography. Not a medical device; not for diagnosis or treatment. © 2026 Pietro Chierico. Licensed under AGPL-3.0.", CW), M, y + 3);
+    const name = `rppg_report_${s.id.replace("-", "_")}.pdf`, blob = doc.output("blob"), file = new File([blob], name, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+      try { await navigator.share({ files: [file], title: name }); } catch { }
+    } else {
+      const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 8000);
+    }
+  } catch (e) {
+    alertLine("PDF could not be created (" + (e && e.message ? e.message : e) + "). Check the connection and try again.");
+  } finally { btn.disabled = false; btn.textContent = "Save PDF"; }
+}
+function alertLine(msg) { let p = $("rpErr"); if (!p) { p = document.createElement("p"); p.id = "rpErr"; p.style.color = "var(--bad)"; $("rp").prepend(p); } p.textContent = msg; }
+
 // ---- session report ----
 const esc = v => String(v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 function quant(a, q) { const s = [...a].sort((x, y) => x - y); if (!s.length) return NaN; const i = (s.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); }
@@ -618,7 +699,7 @@ function openReport(s) {
   const cam = s.cam || {};
   const f1 = v => isFinite(v) ? v.toFixed(1) : "–", f0 = v => isFinite(v) ? v.toFixed(0) : "–";
   const meta = [
-    ["Session ID", s.id], ["Start", s.start.toLocaleString()], ["Duration", `${dur.toFixed(1)} s · ${frames} frames · ${f1(fps)} fps effective`],
+    ["Session ID", s.id], ["Start", s.start.toLocaleString()], ["Duration", `${dur.toFixed(1)} s${s.dur ? ` (planned ${s.dur} s)` : ""} · ${frames} frames · ${f1(fps)} fps effective`],
     ["Algorithm", s.algo], ["Band-pass filter", `${s.pre} — ${DSP.PRESETS[s.pre].note}`], ["Processing", `resampled to ${DSP.FS} Hz · ${WIN} s window · Welch PSD`],
     ["Face tracking", `${s.face} · face found in ${f0(faceFr)}% of frames`], ["Camera", `${cam.width || "?"}×${cam.height || "?"} @ ${cam.frameRate ? cam.frameRate.toFixed(0) : "?"} fps · ${s.lock}`],
     ["Device", navigator.userAgent], ["App version", `rPPG Lab v${VERSION}`]];
@@ -642,7 +723,7 @@ function openReport(s) {
   }
   const ev = s.eventList.length ? s.eventList.map(([t, l]) => `${esc(l)} at ${t.toFixed(1)} s`).join(" · ") : "none";
   $("rp").innerHTML = `
-    <div class="bar2"><button id="rpPrint">Print / Save PDF</button><button id="rpClose">Close</button></div>
+    <div class="bar2"><button id="rpPdf">Save PDF</button><button id="rpPrint">Print</button><button id="rpClose">Close</button></div>
     <h1>rPPG Lab · Session report</h1>
     <p class="meta1">Session ${esc(s.id)} · ${esc(s.start.toLocaleString())}</p>
     <div class="stats">
@@ -664,6 +745,7 @@ function openReport(s) {
   $("report").classList.add("open");
   $("rpClose").onclick = () => $("report").classList.remove("open");
   $("rpPrint").onclick = () => window.print();
+  $("rpPdf").onclick = () => savePdf(s, meta, ev);
   requestAnimationFrame(() => {
     const T = Math.max(dur, h[h.length - 1].t, 5);
     // Figure 1
