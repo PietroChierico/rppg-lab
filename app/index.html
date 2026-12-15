@@ -153,11 +153,38 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
   <button id="btnRec" disabled>Record</button>
   <button id="btnEvt" disabled>Event mark</button>
   <button id="btnRef">Connect Polar H10</button>
+  <button id="btnProt">Protocol · rest 3 min</button>
 </div>
+<p id="protNow" style="margin:-4px 0 0;font-size:13px;color:var(--mute)"></p>
+<dialog id="protDlg">
+  <form method="dialog" class="pform">
+    <h2>Study protocol · seated rest</h2>
+    <p class="pnote">One 3-minute seated-rest recording per phone, Polar H10 worn. Settings are locked: POS, default band-pass, 3 min. The participant sits still for 2 minutes before you press Start.</p>
+    <label><span class="lbl">Participant code</span><input id="pCode" placeholder="P01" maxlength="8" autocomplete="off"></label>
+    <label><span class="lbl">Phone (same name for every participant)</span><input id="pPhone" placeholder="iPhone15" maxlength="24" autocomplete="off"></label>
+    <label><span class="lbl">Fitzpatrick skin type</span><select id="pFitz"><option value="">—</option><option>I</option><option>II</option><option>III</option><option>IV</option><option>V</option><option>VI</option></select></label>
+    <label><span class="lbl">Light</span><select id="pLight"><option>office lamp</option><option>window daylight</option><option>dim</option><option>other</option></select></label>
+    <label><span class="lbl">Repeat</span><select id="pRep"><option value="1">1st recording</option><option value="2">repeat (quality was poor)</option></select></label>
+    <label class="wide"><span class="lbl">Notes (no names)</span><input id="pNotes" maxlength="120" autocomplete="off" placeholder="glasses, make-up, beard…"></label>
+    <p id="pErr" class="wide" style="color:var(--bad);margin:0"></p>
+    <div class="wide pbtn"><button value="cancel" formnovalidate>Cancel</button><button id="pGo" value="go">Start rest recording</button></div>
+  </form>
+</dialog>
+<style>
+#protDlg{border:1px solid var(--line);border-radius:10px;padding:0;max-width:560px;width:calc(100% - 24px)}
+#protDlg::backdrop{background:rgba(15,20,30,.35)}
+.pform{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:16px}
+.pform h2{grid-column:1/-1;margin:0;font-size:17px}.pform .pnote{grid-column:1/-1;margin:0;color:var(--mute);font-size:14px}
+.pform label{display:grid;gap:4px}.pform .wide{grid-column:1/-1}
+.pform input,.pform select{min-height:40px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.pbtn{display:flex;gap:10px;justify-content:flex-end}.pbtn button{min-height:44px;padding:0 16px}
+#pGo{background:var(--ink);color:#fff;border-color:var(--ink)}
+@media(max-width:520px){.pform{grid-template-columns:1fr}}
+</style>
 <p id="refNote" style="margin:-4px 0 0;font-size:13px;color:var(--mute)"></p>
 <section class="panel log">
-  <div class="ph"><span>Recordings · this session</span><em>CSV · session report</em></div>
-  <ul id="list"><li class="empty">No recordings yet. Press Record, then Stop: the CSV and a session report become available here.</li></ul>
+  <div class="ph"><span>Recordings · kept on this phone</span><em>CSV · ZIP · session report</em></div>
+  <ul id="list"><li class="empty">No recordings yet. Press Record (or Protocol), then Stop: the CSV, a ZIP with the H10 files and a session report become available here. Recordings stay on this phone until you delete them.</li></ul>
 </section>
 </main>
 <footer class="foot">
@@ -197,7 +224,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 <script src="dsp.js"></script>
 <script>
 {
-const VERSION = "0.6.2", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
+const VERSION = "0.7.0", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
 const LAYOUT = { forehead: [0.30, 0.08, 0.70, 0.22], cheek_l: [0.15, 0.50, 0.38, 0.70], cheek_r: [0.62, 0.50, 0.85, 0.70] };
 const TAG = { forehead: "FH", cheek_l: "RC", cheek_r: "LC" }; // subject anatomy: image-left = right cheek
 const F_LO = 0.6, F_HI = 3.6, NBINS = 96, SPEC_SEC = 60;       // spectrogram band 36–216 bpm
@@ -594,7 +621,7 @@ setInterval(() => {
 // ---- recording, CSV ----
 function csvText(r) {
   const meta = { app_version: VERSION, created: r.created, platform: navigator.userAgent, camera_settings: JSON.stringify(r.cam), exposure: r.lock, face_tracking: r.face,
-    planned_duration_s: r.dur || "free", reference: r.refName || "none", algorithm: r.algo, filter_preset: r.pre, filter_note: DSP.PRESETS[r.pre].note, processing_fs_hz: DSP.FS, window_s: WIN };
+    planned_duration_s: r.dur || "free", ...(r.prot ? { protocol: r.prot.name, participant: r.prot.code, phone: r.prot.phone, fitzpatrick: r.prot.fitz || "n/a", light: r.prot.light, repeat: r.prot.rep, notes: r.prot.notes || "" } : {}), reference: r.refName || "none", algorithm: r.algo, filter_preset: r.pre, filter_note: DSP.PRESETS[r.pre].note, processing_fs_hz: DSP.FS, window_s: WIN };
   const head = ["t_s", "frame", "face", ...ROI_NAMES.flatMap(n => ["R", "G", "B", "valid"].map(c => `${c}_${n}`)), "hr_bpm", "quality", "snr_db", "ref_hr_bpm", "event"];
   return Object.entries(meta).map(([k, v]) => `# ${k}: ${v}`).join("\n") + "\n" + head.join(",") + "\n" + r.rows.map(x => x.join(",")).join("\n") + "\n";
 }
@@ -605,11 +632,13 @@ $("btnRec").onclick = () => {
     rec = { t0: null, rows: [], hist: [], eventList: [], algo: $("selAlgo").value, pre: $("selPre").value, events: 0, start: d,
       created: d.toLocaleString(), id: `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,
       dur: +$("selDur").value, cam: camSettings(), lock: lockMsg, face: trackMode, refRows: [], ecgRows: [], refName: ref ? ref.name + (ref.ecg ? " (HR, RR, ECG)" : " (HR, RR)") : "" };
-    rec.name = `rppg_${rec.id.replace("-", "_")}.csv`;
+    rec.prot = protPending; protPending = null;
+    rec.name = rec.prot ? `rppg_${rec.prot.code}_${rec.prot.phone}_rest${rec.prot.rep > 1 ? "-r" + rec.prot.rep : ""}_${rec.id.replace("-", "_")}.csv` : `rppg_${rec.id.replace("-", "_")}.csv`;
     $("btnRec").textContent = rec.dur ? "Stop early" : "Stop"; $("btnRec").classList.add("on");
-    $("btnEvt").disabled = false; $("selAlgo").disabled = $("selPre").disabled = $("selDur").disabled = true; setMode("REC");
+    $("btnEvt").disabled = false; $("btnProt").disabled = true; $("selAlgo").disabled = $("selPre").disabled = $("selDur").disabled = true; setMode("REC");
   } else {
-    rec.end = new Date(); sessions.unshift(rec); const done = rec; rec = null; renderList();
+    rec.end = new Date(); sessions.unshift(rec); const done = rec; rec = null; storeSession(done); renderList(); $("btnProt").disabled = false;
+    if (done.prot) $("protNow").textContent = `Saved on this phone: ${done.prot.code} · ${done.prot.phone}. Tap ZIP in the list to export.`;
     $("btnRec").textContent = "Record"; $("btnRec").classList.remove("on");
     $("btnEvt").disabled = true; $("selAlgo").disabled = $("selPre").disabled = $("selDur").disabled = false; setMode("LIVE");
     if (done.hist.length >= 3) openReport(done);
@@ -622,7 +651,7 @@ function renderList() {
   sessions.forEach(s => {
     const li = document.createElement("li"), dur = s.rows.length ? s.rows[s.rows.length - 1][0] : 0;
     const info = document.createElement("div");
-    const a = document.createElement("span"); a.className = "num"; a.textContent = "Session " + s.id;
+    const a = document.createElement("span"); a.className = "num"; a.textContent = s.prot ? `${s.prot.code} · ${s.prot.phone} · rest${s.prot.rep > 1 ? " (repeat)" : ""} · ${s.id}` : "Session " + s.id;
     const b = document.createElement("em"); b.textContent = `  ·  ${(+dur).toFixed(0)} s · ${s.algo} · ${s.pre} · ${s.events} events`;
     info.append(a, b);
     const acts = document.createElement("div"); acts.className = "acts";
@@ -630,7 +659,8 @@ function renderList() {
     const dl = document.createElement("button"); dl.textContent = "CSV"; dl.onclick = () => download(s); acts.append(dl);
     if (s.refRows.length) { const d2 = document.createElement("button"); d2.textContent = "H10 RR"; d2.onclick = () => saveText(refCsv(s), s.name.replace(".csv", "_h10_rr.csv")); acts.append(d2); }
     if (s.ecgRows.length) { const d3 = document.createElement("button"); d3.textContent = "H10 ECG"; d3.onclick = () => saveText(ecgCsv(s), s.name.replace(".csv", "_h10_ecg.csv")); acts.append(d3); }
-    if (navigator.canShare) { const sh = document.createElement("button"); sh.textContent = "Share"; sh.onclick = () => share(s); acts.append(sh); }
+    const zb = document.createElement("button"); zb.textContent = "ZIP (all files)"; zb.onclick = () => saveZip(s); acts.append(zb);
+    const del = document.createElement("button"); del.textContent = "Delete"; del.onclick = () => { if (del.dataset.ok) { dropSession(s); } else { del.dataset.ok = 1; del.textContent = "Tap again to delete"; } }; acts.append(del);
     li.append(info, acts); ul.append(li);
   });
   $("btnEvt").textContent = "Event mark";
@@ -715,6 +745,93 @@ async function deliver(file, blob, name) {
 }
 function alertLine(msg) { let p = $("rpErr"); if (!p) { p = document.createElement("p"); p.id = "rpErr"; p.style.color = "var(--bad)"; $("rp").prepend(p); } p.textContent = msg; }
 
+// ---- study protocol: seated rest, one recording per phone ----
+let protPending = null;
+const LS = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+async function guessPhone() {
+  try { if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) { const v = await navigator.userAgentData.getHighEntropyValues(["model"]); if (v.model) return v.model; } } catch (e) {}
+  const m = navigator.userAgent.match(/Android[^;]*;\s*([^;)]+?)(?:\s+Build|\))/); if (m && m[1] !== "K") return m[1];
+  if (/iPhone/.test(navigator.userAgent)) return "iPhone"; if (/iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) return "iPad";
+  return "";
+}
+const clean = v => v.trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9-]/g, "");
+$("btnProt").onclick = async () => {
+  $("pErr").textContent = ""; $("pCode").value = ""; $("pNotes").value = ""; $("pRep").value = "1";
+  $("pPhone").value = LS.get("rppg_phone") || await guessPhone(); $("pLight").value = LS.get("rppg_light") || "office lamp";
+  if (!ref) $("pErr").textContent = "Polar H10 not connected: connect it first, the reference is needed for the study.";
+  $("protDlg").showModal();
+};
+$("pGo").onclick = e => {
+  const code = clean($("pCode").value).toUpperCase(), phone = clean($("pPhone").value);
+  if (!/^P\d{2,3}$/.test(code)) { e.preventDefault(); $("pErr").textContent = "Participant code like P01 (no names)."; return; }
+  if (!phone) { e.preventDefault(); $("pErr").textContent = "Give the phone a short name, e.g. iPhone15 or Pixel7."; return; }
+  if (!running) { e.preventDefault(); $("pErr").textContent = "Start acquisition first."; return; }
+  if (!ref) { e.preventDefault(); $("pErr").textContent = "Connect the Polar H10 first."; return; }
+  LS.set("rppg_phone", phone); LS.set("rppg_light", $("pLight").value);
+  protPending = { name: "seated-rest-3min-v1", code, phone, fitz: $("pFitz").value, light: $("pLight").value, rep: +$("pRep").value, notes: $("pNotes").value.trim().replace(/[\r\n,]/g, " ") };
+  const def = DSP.DEFAULT_PRESET;
+  $("selAlgo").value = "POS"; $("selAlgo").onchange && $("selAlgo").onchange();
+  $("selPre").value = def; $("selPre").onchange && $("selPre").onchange();
+  $("selDur").value = "180";
+  $("protNow").textContent = `Recording ${code} · ${phone} · seated rest 3 min — the participant stays still and looks at the screen.`;
+  setTimeout(() => $("btnRec").onclick(), 0);
+};
+// ---- sessions survive a reload or crash: kept in this browser (IndexedDB) until deleted ----
+const DB = { db: null };
+function idb() {
+  if (DB.db) return Promise.resolve(DB.db);
+  return new Promise((ok, ko) => { if (!window.indexedDB) return ko(new Error("no IndexedDB")); const q = indexedDB.open("rppg_lab", 1);
+    q.onupgradeneeded = () => q.result.createObjectStore("sessions", { keyPath: "id" }); q.onsuccess = () => ok(DB.db = q.result); q.onerror = () => ko(q.error); });
+}
+async function storeSession(s) {
+  try { const db = await idb(); const o = { ...s }; await new Promise((ok, ko) => { const t = db.transaction("sessions", "readwrite"); t.objectStore("sessions").put(o); t.oncomplete = ok; t.onerror = () => ko(t.error); }); }
+  catch (e) { $("protNow").textContent = "Could not keep the session on this phone (" + (e && e.message ? e.message : e) + "): export the ZIP now."; }
+}
+async function dropSession(s) {
+  sessions = sessions.filter(x => x !== s); renderList();
+  try { const db = await idb(); db.transaction("sessions", "readwrite").objectStore("sessions").delete(s.id); } catch (e) {}
+}
+async function loadSessions() {
+  try { const db = await idb(); const all = await new Promise((ok, ko) => { const q = db.transaction("sessions").objectStore("sessions").getAll(); q.onsuccess = () => ok(q.result); q.onerror = () => ko(q.error); });
+    all.sort((a, b) => b.start - a.start); for (const s of all) if (!sessions.some(x => x.id === s.id)) sessions.push(s);
+    if (sessions.length) renderList();
+  } catch (e) {}
+}
+// ---- ZIP (stored, no compression): main CSV + H10 RR + H10 ECG + protocol.json ----
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(files, when) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const dt = when || new Date(), dtime = (dt.getHours() << 11) | (dt.getMinutes() << 5) | (dt.getSeconds() >> 1), ddate = ((dt.getFullYear() - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate();
+  for (const f of files) {
+    const name = enc.encode(f.name), data = typeof f.data === "string" ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, dtime, true); h.setUint16(12, ddate, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, dtime, true); c.setUint16(14, ddate, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    cen.push(c.buffer, name); off += 30 + name.length + data.length;
+  }
+  const csz = cen.reduce((a, b) => a + b.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csz, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, e.buffer], { type: "application/zip" });
+}
+async function saveZip(s) {
+  const base = s.name.replace(/\.csv$/, ""), files = [{ name: s.name, data: csvText(s) }];
+  if (s.refRows.length) files.push({ name: base + "_h10_rr.csv", data: refCsv(s) });
+  if (s.ecgRows.length) files.push({ name: base + "_h10_ecg.csv", data: ecgCsv(s) });
+  const dur = s.rows.length ? +s.rows[s.rows.length - 1][0] : 0;
+  files.push({ name: "protocol.json", data: JSON.stringify({ app_version: VERSION, session: s.id, start: new Date(s.start).toISOString(), end: s.end ? new Date(s.end).toISOString() : null,
+    duration_s: +dur.toFixed(2), planned_duration_s: s.dur || null, algorithm: s.algo, filter_preset: s.pre, windows_rejected_frame_gaps: s.gaps || 0,
+    protocol: s.prot || null, reference: s.refName || "none", device: navigator.userAgent, camera_settings: s.cam }, null, 2) });
+  const blob = zip(files, new Date(s.start)), name = base + ".zip";
+  await deliver(new File([blob], name, { type: "application/zip" }), blob, name);
+}
+loadSessions();
+if (QS.has("selftest")) window.__rppg = { fakeRef: () => { ref = { name: "simulated reference", hr: 70, beats: [], ecg: false }; }, get rec() { return rec; } };
+
 // ---- session report ----
 const esc = v => String(v).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 function quant(a, q) { const s = [...a].sort((x, y) => x - y); if (!s.length) return NaN; const i = (s.length - 1) * q, lo = Math.floor(i), hi = Math.ceil(i); return s[lo] + (s[hi] - s[lo]) * (i - lo); }
@@ -730,6 +847,7 @@ function openReport(s) {
     ["Session ID", s.id], ["Start", s.start.toLocaleString()], ["Duration", `${dur.toFixed(1)} s${s.dur ? ` (planned ${s.dur} s)` : ""} · ${frames} frames · ${f1(fps)} fps effective${s.gaps ? ` · ${s.gaps} windows rejected (frame gaps > 1 s)` : ""}`],
     ["Algorithm", s.algo], ["Band-pass filter", `${s.pre} — ${DSP.PRESETS[s.pre].note}`], ["Processing", `resampled to ${DSP.FS} Hz · ${WIN} s window · Welch PSD`],
     ["Face tracking", `${s.face} · face found in ${f0(faceFr)}% of frames`], ["Camera", `${cam.width || "?"}×${cam.height || "?"} @ ${cam.frameRate ? cam.frameRate.toFixed(0) : "?"} fps · ${s.lock}`],
+    ...(s.prot ? [["Protocol", `${s.prot.name} · participant ${s.prot.code} · phone ${s.prot.phone} · Fitzpatrick ${s.prot.fitz || "n/a"} · light ${s.prot.light}${s.prot.rep > 1 ? " · repeat" : ""}${s.prot.notes ? " · " + s.prot.notes : ""}`]] : []),
     ["Device", navigator.userAgent], ["App version", `rPPG Lab v${VERSION}`]];
   const pr = h.filter(e => e.q >= 30 && isFinite(e.hr) && isFinite(e.ref));
   let agree = "";
