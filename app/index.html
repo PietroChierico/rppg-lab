@@ -197,7 +197,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 <script src="dsp.js"></script>
 <script>
 {
-const VERSION = "0.6.1", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
+const VERSION = "0.6.2", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
 const LAYOUT = { forehead: [0.30, 0.08, 0.70, 0.22], cheek_l: [0.15, 0.50, 0.38, 0.70], cheek_r: [0.62, 0.50, 0.85, 0.70] };
 const TAG = { forehead: "FH", cheek_l: "RC", cheek_r: "LC" }; // subject anatomy: image-left = right cheek
 const F_LO = 0.6, F_HI = 3.6, NBINS = 96, SPEC_SEC = 60;       // spectrogram band 36–216 bpm
@@ -285,6 +285,8 @@ function motionScore(W, H) {
 function onFrame(now) {
   if (!running) return;
   lastFrameAt = performance.now();
+  if (now <= lastNow) { schedule(); return; }   // same video frame delivered twice: ignore it
+  lastNow = now;
   const W = video.videoWidth, H = video.videoHeight;
   if (W && H) {
     if (view.width !== W) { view.width = W; view.height = H; }
@@ -322,9 +324,16 @@ function onFrame(now) {
   }
   schedule();
 }
+// exactly one frame loop: a new request cancels any pending one, so a restart can never double the loop
+let frameReq = null, lastNow = -1;
 function schedule() {
-  if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(n => onFrame(n));
-  else requestAnimationFrame(onFrame);
+  if (video.requestVideoFrameCallback) {
+    if (frameReq !== null) video.cancelVideoFrameCallback(frameReq);
+    frameReq = video.requestVideoFrameCallback(n => { frameReq = null; onFrame(n); });
+  } else {
+    if (frameReq !== null) cancelAnimationFrame(frameReq);
+    frameReq = requestAnimationFrame(n => { frameReq = null; onFrame(n); });
+  }
 }
 
 function drawOverlay(W, H, R) {
@@ -371,6 +380,15 @@ function process(tNow) {
   const tEnd = buf[buf.length - 1].t;
   const w = buf.filter(b => b.t >= tEnd - WIN);
   if (w[w.length - 1].t - w[0].t < 4) return;
+  let gap = 0; for (let i = 1; i < w.length; i++) gap = Math.max(gap, w[i].t - w[i - 1].t);
+  if (gap > 1) {   // frames were missing for more than 1 s: this window cannot be trusted
+    state = { hr: NaN, q: 0, snr: NaN, filt: state.filt };
+    const e = { t: tNow, hr: NaN, q: 0, snr: NaN, ref: refWindowHr(tNow), col: new Float32Array(NBINS), gap: true };
+    hist.push(e); while (hist.length && hist[0].t < tNow - SPEC_SEC) hist.shift();
+    if (rec && rec.t0 !== null) { rec.hist.push({ ...e, t: tNow - rec.t0 }); rec.gaps = (rec.gaps || 0) + 1; }
+    $("hr").textContent = "--"; $("sqi").textContent = "0"; $("qtxt").textContent = "Frames dropped"; $("qtxt").style.color = "var(--bad)";
+    return;
+  }
   const r = DSP.resampleUniform(w.map(b => b.t), w.map(b => b.rgb), DSP.FS);
   const pre = $("selPre").value, P = DSP.PRESETS[pre];
   const out = DSP.processWindow(r.rgb, $("selAlgo").value, pre);
@@ -709,7 +727,7 @@ function openReport(s) {
   const cam = s.cam || {};
   const f1 = v => isFinite(v) ? v.toFixed(1) : "–", f0 = v => isFinite(v) ? v.toFixed(0) : "–";
   const meta = [
-    ["Session ID", s.id], ["Start", s.start.toLocaleString()], ["Duration", `${dur.toFixed(1)} s${s.dur ? ` (planned ${s.dur} s)` : ""} · ${frames} frames · ${f1(fps)} fps effective`],
+    ["Session ID", s.id], ["Start", s.start.toLocaleString()], ["Duration", `${dur.toFixed(1)} s${s.dur ? ` (planned ${s.dur} s)` : ""} · ${frames} frames · ${f1(fps)} fps effective${s.gaps ? ` · ${s.gaps} windows rejected (frame gaps > 1 s)` : ""}`],
     ["Algorithm", s.algo], ["Band-pass filter", `${s.pre} — ${DSP.PRESETS[s.pre].note}`], ["Processing", `resampled to ${DSP.FS} Hz · ${WIN} s window · Welch PSD`],
     ["Face tracking", `${s.face} · face found in ${f0(faceFr)}% of frames`], ["Camera", `${cam.width || "?"}×${cam.height || "?"} @ ${cam.frameRate ? cam.frameRate.toFixed(0) : "?"} fps · ${s.lock}`],
     ["Device", navigator.userAgent], ["App version", `rPPG Lab v${VERSION}`]];
