@@ -153,21 +153,22 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
   <button id="btnRec" disabled>Record</button>
   <button id="btnEvt" disabled>Event mark</button>
   <button id="btnRef">Connect Polar H10</button>
-  <button id="btnProt">Protocol · rest 3 min</button>
+  <button id="btnProt">Protocol · rest / talking</button>
 </div>
 <p id="protNow" style="margin:-4px 0 0;font-size:13px;color:var(--mute)"></p>
 <dialog id="protDlg">
   <form method="dialog" class="pform">
-    <h2>Study protocol · seated rest</h2>
-    <p class="pnote">One 3-minute seated-rest recording per phone, Polar H10 worn. Settings are locked: POS, default band-pass, 3 min. The participant sits still for 2 minutes before you press Start.</p>
+    <h2>Study protocol · rest and talking</h2>
+    <p class="pnote">Two 3-minute seated recordings per participant, Polar H10 worn: first rest, then talking. Settings are locked: POS, default band-pass, 3 min.</p>
     <label><span class="lbl">Participant code</span><input id="pCode" placeholder="P01" maxlength="8" autocomplete="off"></label>
     <label><span class="lbl">Phone (same name for every participant)</span><input id="pPhone" placeholder="iPhone15" maxlength="24" autocomplete="off"></label>
     <label><span class="lbl">Fitzpatrick skin type</span><select id="pFitz"><option value="">—</option><option>I</option><option>II</option><option>III</option><option>IV</option><option>V</option><option>VI</option></select></label>
     <label><span class="lbl">Light</span><select id="pLight"><option>office lamp</option><option>window daylight</option><option>dim</option><option>other</option></select></label>
+    <label><span class="lbl">Condition</span><select id="pCond"><option value="rest">rest (silent, still)</option><option value="talking">talking (answers questions aloud)</option></select></label>
     <label><span class="lbl">Repeat</span><select id="pRep"><option value="1">1st recording</option><option value="2">repeat (quality was poor)</option></select></label>
     <label class="wide"><span class="lbl">Notes (no names)</span><input id="pNotes" maxlength="120" autocomplete="off" placeholder="glasses, make-up, beard…"></label>
     <p id="pErr" class="wide" style="color:var(--bad);margin:0"></p>
-    <div class="wide pbtn"><button value="cancel" formnovalidate>Cancel</button><button id="pGo" value="go">Start rest recording</button></div>
+    <div class="wide pbtn"><button value="cancel" formnovalidate>Cancel</button><button id="pGo" value="go">Start recording</button></div>
   </form>
 </dialog>
 <style>
@@ -224,7 +225,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 <script src="dsp.js"></script>
 <script>
 {
-const VERSION = "0.7.0", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
+const VERSION = "0.7.1", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
 const LAYOUT = { forehead: [0.30, 0.08, 0.70, 0.22], cheek_l: [0.15, 0.50, 0.38, 0.70], cheek_r: [0.62, 0.50, 0.85, 0.70] };
 const TAG = { forehead: "FH", cheek_l: "RC", cheek_r: "LC" }; // subject anatomy: image-left = right cheek
 const F_LO = 0.6, F_HI = 3.6, NBINS = 96, SPEC_SEC = 60;       // spectrogram band 36–216 bpm
@@ -621,7 +622,7 @@ setInterval(() => {
 // ---- recording, CSV ----
 function csvText(r) {
   const meta = { app_version: VERSION, created: r.created, platform: navigator.userAgent, camera_settings: JSON.stringify(r.cam), exposure: r.lock, face_tracking: r.face,
-    planned_duration_s: r.dur || "free", ...(r.prot ? { protocol: r.prot.name, participant: r.prot.code, phone: r.prot.phone, fitzpatrick: r.prot.fitz || "n/a", light: r.prot.light, repeat: r.prot.rep, notes: r.prot.notes || "" } : {}), reference: r.refName || "none", algorithm: r.algo, filter_preset: r.pre, filter_note: DSP.PRESETS[r.pre].note, processing_fs_hz: DSP.FS, window_s: WIN };
+    planned_duration_s: r.dur || "free", ...(r.prot ? { protocol: r.prot.name, condition: r.prot.cond || "rest", participant: r.prot.code, phone: r.prot.phone, fitzpatrick: r.prot.fitz || "n/a", light: r.prot.light, repeat: r.prot.rep, notes: r.prot.notes || "" } : {}), reference: r.refName || "none", algorithm: r.algo, filter_preset: r.pre, filter_note: DSP.PRESETS[r.pre].note, processing_fs_hz: DSP.FS, window_s: WIN };
   const head = ["t_s", "frame", "face", ...ROI_NAMES.flatMap(n => ["R", "G", "B", "valid"].map(c => `${c}_${n}`)), "hr_bpm", "quality", "snr_db", "ref_hr_bpm", "event"];
   return Object.entries(meta).map(([k, v]) => `# ${k}: ${v}`).join("\n") + "\n" + head.join(",") + "\n" + r.rows.map(x => x.join(",")).join("\n") + "\n";
 }
@@ -633,12 +634,12 @@ $("btnRec").onclick = () => {
       created: d.toLocaleString(), id: `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,
       dur: +$("selDur").value, cam: camSettings(), lock: lockMsg, face: trackMode, refRows: [], ecgRows: [], refName: ref ? ref.name + (ref.ecg ? " (HR, RR, ECG)" : " (HR, RR)") : "" };
     rec.prot = protPending; protPending = null;
-    rec.name = rec.prot ? `rppg_${rec.prot.code}_${rec.prot.phone}_rest${rec.prot.rep > 1 ? "-r" + rec.prot.rep : ""}_${rec.id.replace("-", "_")}.csv` : `rppg_${rec.id.replace("-", "_")}.csv`;
+    rec.name = rec.prot ? `rppg_${rec.prot.code}_${rec.prot.phone}_${rec.prot.cond || "rest"}${rec.prot.rep > 1 ? "-r" + rec.prot.rep : ""}_${rec.id.replace("-", "_")}.csv` : `rppg_${rec.id.replace("-", "_")}.csv`;
     $("btnRec").textContent = rec.dur ? "Stop early" : "Stop"; $("btnRec").classList.add("on");
     $("btnEvt").disabled = false; $("btnProt").disabled = true; $("selAlgo").disabled = $("selPre").disabled = $("selDur").disabled = true; setMode("REC");
   } else {
     rec.end = new Date(); sessions.unshift(rec); const done = rec; rec = null; storeSession(done); renderList(); $("btnProt").disabled = false;
-    if (done.prot) $("protNow").textContent = `Saved on this phone: ${done.prot.code} · ${done.prot.phone}. Tap ZIP in the list to export.`;
+    if (done.prot) $("protNow").textContent = `Saved on this phone: ${done.prot.code} · ${done.prot.cond}. ${done.prot.cond === "rest" ? "Next: Protocol → talking." : "Participant done: tap ZIP for both recordings."}`;
     $("btnRec").textContent = "Record"; $("btnRec").classList.remove("on");
     $("btnEvt").disabled = true; $("selAlgo").disabled = $("selPre").disabled = $("selDur").disabled = false; setMode("LIVE");
     if (done.hist.length >= 3) openReport(done);
@@ -651,7 +652,7 @@ function renderList() {
   sessions.forEach(s => {
     const li = document.createElement("li"), dur = s.rows.length ? s.rows[s.rows.length - 1][0] : 0;
     const info = document.createElement("div");
-    const a = document.createElement("span"); a.className = "num"; a.textContent = s.prot ? `${s.prot.code} · ${s.prot.phone} · rest${s.prot.rep > 1 ? " (repeat)" : ""} · ${s.id}` : "Session " + s.id;
+    const a = document.createElement("span"); a.className = "num"; a.textContent = s.prot ? `${s.prot.code} · ${s.prot.phone} · ${s.prot.cond || "rest"}${s.prot.rep > 1 ? " (repeat)" : ""} · ${s.id}` : "Session " + s.id;
     const b = document.createElement("em"); b.textContent = `  ·  ${(+dur).toFixed(0)} s · ${s.algo} · ${s.pre} · ${s.events} events`;
     info.append(a, b);
     const acts = document.createElement("div"); acts.className = "acts";
@@ -756,7 +757,8 @@ async function guessPhone() {
 }
 const clean = v => v.trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9-]/g, "");
 $("btnProt").onclick = async () => {
-  $("pErr").textContent = ""; $("pCode").value = ""; $("pNotes").value = ""; $("pRep").value = "1";
+  $("pErr").textContent = ""; $("pNotes").value = ""; $("pRep").value = "1";
+  $("pCode").value = LS.get("rppg_code"); $("pCond").value = sessions.some(x => x.prot && x.prot.code === LS.get("rppg_code") && x.prot.cond === "rest") ? "talking" : "rest"; $("pFitz").value = LS.get("rppg_fitz");
   $("pPhone").value = LS.get("rppg_phone") || await guessPhone(); $("pLight").value = LS.get("rppg_light") || "office lamp";
   if (!ref) $("pErr").textContent = "Polar H10 not connected: connect it first, the reference is needed for the study.";
   $("protDlg").showModal();
@@ -767,13 +769,14 @@ $("pGo").onclick = e => {
   if (!phone) { e.preventDefault(); $("pErr").textContent = "Give the phone a short name, e.g. iPhone15 or Pixel7."; return; }
   if (!running) { e.preventDefault(); $("pErr").textContent = "Start acquisition first."; return; }
   if (!ref) { e.preventDefault(); $("pErr").textContent = "Connect the Polar H10 first."; return; }
-  LS.set("rppg_phone", phone); LS.set("rppg_light", $("pLight").value);
-  protPending = { name: "seated-rest-3min-v1", code, phone, fitz: $("pFitz").value, light: $("pLight").value, rep: +$("pRep").value, notes: $("pNotes").value.trim().replace(/[\r\n,]/g, " ") };
+  LS.set("rppg_phone", phone); LS.set("rppg_light", $("pLight").value); LS.set("rppg_code", code); LS.set("rppg_fitz", $("pFitz").value);
+  const cond = $("pCond").value;
+  protPending = { name: `seated-${cond}-3min-v1`, cond, code, phone, fitz: $("pFitz").value, light: $("pLight").value, rep: +$("pRep").value, notes: $("pNotes").value.trim().replace(/[\r\n,]/g, " ") };
   const def = DSP.DEFAULT_PRESET;
   $("selAlgo").value = "POS"; $("selAlgo").onchange && $("selAlgo").onchange();
   $("selPre").value = def; $("selPre").onchange && $("selPre").onchange();
   $("selDur").value = "180";
-  $("protNow").textContent = `Recording ${code} · ${phone} · seated rest 3 min — the participant stays still and looks at the screen.`;
+  $("protNow").textContent = `Recording ${code} · ${phone} · ${cond} 3 min — ${cond === "rest" ? "the participant stays still, silent, looking at the screen" : "the participant answers questions aloud, head still"}.`;
   setTimeout(() => $("btnRec").onclick(), 0);
 };
 // ---- sessions survive a reload or crash: kept in this browser (IndexedDB) until deleted ----
