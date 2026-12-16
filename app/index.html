@@ -153,22 +153,27 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
   <button id="btnRec" disabled>Record</button>
   <button id="btnEvt" disabled>Event mark</button>
   <button id="btnRef">Connect Polar H10</button>
-  <button id="btnProt">Protocol · rest / talking</button>
+  <button id="btnProt">Dataset recording · 3 min rest + 1 min talking</button>
+  <button id="btnSend" disabled>Send data</button>
 </div>
+<div id="stage" aria-live="assertive"></div>
 <p id="protNow" style="margin:-4px 0 0;font-size:13px;color:var(--mute)"></p>
 <dialog id="protDlg">
   <form method="dialog" class="pform">
-    <h2>Study protocol · rest and talking</h2>
-    <p class="pnote">Two 3-minute seated recordings per participant, Polar H10 worn: first rest, then talking. Settings are locked: POS, default band-pass, 3 min.</p>
+    <h2>Dataset recording</h2>
+    <p class="pnote">One 4-minute recording per participant, Polar H10 worn: 3 min seated rest (silent, still), then 1 min talking. The app tells you when to switch, stops by itself and stores raw RGB, light, skin patches and ECG. Settings are locked: POS, default band-pass.</p>
     <label><span class="lbl">Participant code</span><input id="pCode" placeholder="P01" maxlength="8" autocomplete="off"></label>
-    <label><span class="lbl">Phone (same name for every participant)</span><input id="pPhone" placeholder="iPhone15" maxlength="24" autocomplete="off"></label>
-    <label><span class="lbl">Fitzpatrick skin type</span><select id="pFitz"><option value="">—</option><option>I</option><option>II</option><option>III</option><option>IV</option><option>V</option><option>VI</option></select></label>
-    <label><span class="lbl">Light</span><select id="pLight"><option>office lamp</option><option>window daylight</option><option>dim</option><option>other</option></select></label>
-    <label><span class="lbl">Condition</span><select id="pCond"><option value="rest">rest (silent, still)</option><option value="talking">talking (answers questions aloud)</option></select></label>
+    <label><span class="lbl">Phone (same name every time)</span><input id="pPhone" placeholder="iPhone15" maxlength="24" autocomplete="off"></label>
+    <label><span class="lbl">Fitzpatrick skin type (self-report)</span><select id="pFitz"><option value="">—</option><option>I</option><option>II</option><option>III</option><option>IV</option><option>V</option><option>VI</option></select></label>
+    <label><span class="lbl">Monk skin tone (1–10)</span><select id="pMonk"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
+    <label><span class="lbl">Light source</span><select id="pLight"><option>office lamp</option><option>window daylight</option><option>ceiling LED</option><option>dim</option><option>other</option></select></label>
+    <label><span class="lbl">Light at the face (lux, optional)</span><input id="pLux" inputmode="decimal" maxlength="6" placeholder="from a lux-meter app" autocomplete="off"></label>
+    <label><span class="lbl">Sex</span><select id="pSex"><option value="">—</option><option>F</option><option>M</option><option>other</option></select></label>
+    <label><span class="lbl">Age (years)</span><input id="pAge" inputmode="numeric" maxlength="3" autocomplete="off"></label>
     <label><span class="lbl">Repeat</span><select id="pRep"><option value="1">1st recording</option><option value="2">repeat (quality was poor)</option></select></label>
-    <label class="wide"><span class="lbl">Notes (no names)</span><input id="pNotes" maxlength="120" autocomplete="off" placeholder="glasses, make-up, beard…"></label>
+    <label><span class="lbl">Notes (no names)</span><input id="pNotes" maxlength="120" autocomplete="off" placeholder="glasses, make-up, beard…"></label>
     <p id="pErr" class="wide" style="color:var(--bad);margin:0"></p>
-    <div class="wide pbtn"><button value="cancel" formnovalidate>Cancel</button><button id="pGo" value="go">Start recording</button></div>
+    <div class="wide pbtn"><button value="cancel" formnovalidate>Cancel</button><button id="pGo" value="go">Start 4-min recording</button></div>
   </form>
 </dialog>
 <style>
@@ -180,12 +185,16 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 .pform input,.pform select{min-height:40px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
 .pbtn{display:flex;gap:10px;justify-content:flex-end}.pbtn button{min-height:44px;padding:0 16px}
 #pGo{background:var(--ink);color:#fff;border-color:var(--ink)}
+#btnSend:not(:disabled){background:#0B6E4F;color:#fff;border-color:#0B6E4F}
+#stage{display:none;position:fixed;left:0;right:0;top:0;z-index:15;padding:calc(env(safe-area-inset-top) + 10px) 16px 12px;text-align:center;font-weight:700;font-size:22px;color:#fff;background:#1F3A5F;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+#stage.talk{background:#B4410E}
+#stage small{display:block;font-weight:500;font-size:14px;opacity:.9}
 @media(max-width:520px){.pform{grid-template-columns:1fr}}
 </style>
 <p id="refNote" style="margin:-4px 0 0;font-size:13px;color:var(--mute)"></p>
 <section class="panel log">
-  <div class="ph"><span>Recordings · kept on this phone</span><em>CSV · ZIP · session report</em></div>
-  <ul id="list"><li class="empty">No recordings yet. Press Record (or Protocol), then Stop: the CSV, a ZIP with the H10 files and a session report become available here. Recordings stay on this phone until you delete them.</li></ul>
+  <div class="ph"><span>Recordings · kept on this phone</span><em>raw RGB · light · skin · ECG</em></div>
+  <ul id="list"><li class="empty">No recordings yet. Use Dataset recording (or Record): each recording stays on this phone until you delete it, and Send data shares everything not yet sent in one go.</li></ul>
 </section>
 </main>
 <footer class="foot">
@@ -225,7 +234,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 <script src="dsp.js"></script>
 <script>
 {
-const VERSION = "0.7.1", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
+const VERSION = "0.8.0", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
 const LAYOUT = { forehead: [0.30, 0.08, 0.70, 0.22], cheek_l: [0.15, 0.50, 0.38, 0.70], cheek_r: [0.62, 0.50, 0.85, 0.70] };
 const TAG = { forehead: "FH", cheek_l: "RC", cheek_r: "LC" }; // subject anatomy: image-left = right cheek
 const F_LO = 0.6, F_HI = 3.6, NBINS = 96, SPEC_SEC = 60;       // spectrogram band 36–216 bpm
@@ -336,10 +345,18 @@ function onFrame(now) {
     while (buf.length && buf[0].t < t - WIN - 1) buf.shift();
     if (t - lastProc >= 1) { lastProc = t; process(t); }
     if (rec) {
-      if (rec.t0 === null) rec.t0 = t;
+      if (rec.t0 === null) { rec.t0 = t; if (rec.prot) pendingEvent = "rest_start"; }
+      const elp = t - rec.t0;
+      if (rec.prot) {
+        if (R && !rec.skinTaken.has(5) && elp >= 5) { rec.skinTaken.add(5); grabSkin(R, means, 5); }
+        if (R && !rec.skinTaken.has(150) && elp >= 150) { rec.skinTaken.add(150); grabSkin(R, means, 150); }
+        if (!rec.talk && elp >= REST_S) { rec.talk = true; pendingEvent = "talk_start"; try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (e) {} }
+        stageBanner(elp);
+      }
+      if (elp >= rec.nextCam) { rec.nextCam = Math.floor(elp) + 1; const c = camSettings(); rec.camLog.push([elp.toFixed(2), c.exposureTime ?? "", c.iso ?? "", c.colorTemperature ?? "", c.exposureCompensation ?? "", c.brightness ?? "", c.frameRate ?? ""]); }
       rec.rows.push([(t - rec.t0).toFixed(4), frameIdx, ok.length === 3 ? 1 : 0,
         ...ROI_NAMES.flatMap(n => [...means[n].slice(0, 3).map(v => v.toFixed(4)), means[n][3].toFixed(3)]),
-        state.hr.toFixed(2), state.q.toFixed(1), state.snr.toFixed(2), ref && t - ref.last < 3 ? ref.hr : "", pendingEvent]);
+        state.hr.toFixed(2), state.q.toFixed(1), state.snr.toFixed(2), ref && t - ref.last < 3 ? ref.hr : "", sceneLuma(W, H).toFixed(2), pendingEvent]);
       if (pendingEvent) rec.eventList.push([t - rec.t0, pendingEvent]);
       pendingEvent = "";
       const el = t - rec.t0, s = Math.floor(el), D = rec.dur;
@@ -622,8 +639,8 @@ setInterval(() => {
 // ---- recording, CSV ----
 function csvText(r) {
   const meta = { app_version: VERSION, created: r.created, platform: navigator.userAgent, camera_settings: JSON.stringify(r.cam), exposure: r.lock, face_tracking: r.face,
-    planned_duration_s: r.dur || "free", ...(r.prot ? { protocol: r.prot.name, condition: r.prot.cond || "rest", participant: r.prot.code, phone: r.prot.phone, fitzpatrick: r.prot.fitz || "n/a", light: r.prot.light, repeat: r.prot.rep, notes: r.prot.notes || "" } : {}), reference: r.refName || "none", algorithm: r.algo, filter_preset: r.pre, filter_note: DSP.PRESETS[r.pre].note, processing_fs_hz: DSP.FS, window_s: WIN };
-  const head = ["t_s", "frame", "face", ...ROI_NAMES.flatMap(n => ["R", "G", "B", "valid"].map(c => `${c}_${n}`)), "hr_bpm", "quality", "snr_db", "ref_hr_bpm", "event"];
+    planned_duration_s: r.dur || "free", ...(r.prot ? { protocol: r.prot.name, stages: `rest 0-${REST_S} s, talking ${REST_S}-${REST_S + TALK_S} s (event column)`, participant: r.prot.code, phone: r.prot.phone, fitzpatrick: r.prot.fitz || "n/a", monk: r.prot.monk || "n/a", sex: r.prot.sex || "n/a", age: r.prot.age || "n/a", light: r.prot.light, lux: r.prot.lux || "n/a", repeat: r.prot.rep, notes: r.prot.notes || "", scene_luma: "Rec.709 luma (0-255) of the whole camera frame, auto-exposure on" } : {}), reference: r.refName || "none", algorithm: r.algo, filter_preset: r.pre, filter_note: DSP.PRESETS[r.pre].note, processing_fs_hz: DSP.FS, window_s: WIN };
+  const head = ["t_s", "frame", "face", ...ROI_NAMES.flatMap(n => ["R", "G", "B", "valid"].map(c => `${c}_${n}`)), "hr_bpm", "quality", "snr_db", "ref_hr_bpm", "scene_luma", "event"];
   return Object.entries(meta).map(([k, v]) => `# ${k}: ${v}`).join("\n") + "\n" + head.join(",") + "\n" + r.rows.map(x => x.join(",")).join("\n") + "\n";
 }
 $("btnStart").onclick = startCam;
@@ -632,17 +649,19 @@ $("btnRec").onclick = () => {
     const d = new Date();
     rec = { t0: null, rows: [], hist: [], eventList: [], algo: $("selAlgo").value, pre: $("selPre").value, events: 0, start: d,
       created: d.toLocaleString(), id: `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`,
-      dur: +$("selDur").value, cam: camSettings(), lock: lockMsg, face: trackMode, refRows: [], ecgRows: [], refName: ref ? ref.name + (ref.ecg ? " (HR, RR, ECG)" : " (HR, RR)") : "" };
-    rec.prot = protPending; protPending = null;
-    rec.name = rec.prot ? `rppg_${rec.prot.code}_${rec.prot.phone}_${rec.prot.cond || "rest"}${rec.prot.rep > 1 ? "-r" + rec.prot.rep : ""}_${rec.id.replace("-", "_")}.csv` : `rppg_${rec.id.replace("-", "_")}.csv`;
+      dur: +$("selDur").value, cam: camSettings(), lock: lockMsg, face: trackMode, refRows: [], ecgRows: [], camLog: [], skin: [], skinTaken: new Set(), nextCam: 0, refName: ref ? ref.name + (ref.ecg ? " (HR, RR, ECG)" : " (HR, RR)") : "" };
+    rec.prot = protPending; protPending = null; if (rec.prot) rec.dur = REST_S + TALK_S;
+    rec.name = rec.prot ? `rppg_${rec.prot.code}_${rec.prot.phone}${rec.prot.rep > 1 ? "-r" + rec.prot.rep : ""}_${rec.id.replace("-", "_")}.csv` : `rppg_${rec.id.replace("-", "_")}.csv`;
     $("btnRec").textContent = rec.dur ? "Stop early" : "Stop"; $("btnRec").classList.add("on");
-    $("btnEvt").disabled = false; $("btnProt").disabled = true; $("selAlgo").disabled = $("selPre").disabled = $("selDur").disabled = true; setMode("REC");
+    $("btnEvt").disabled = false; $("btnProt").disabled = true; $("btnSend").disabled = true; $("selAlgo").disabled = $("selPre").disabled = $("selDur").disabled = true; setMode("REC");
   } else {
     rec.end = new Date(); sessions.unshift(rec); const done = rec; rec = null; storeSession(done); renderList(); $("btnProt").disabled = false;
-    if (done.prot) $("protNow").textContent = `Saved on this phone: ${done.prot.code} · ${done.prot.cond}. ${done.prot.cond === "rest" ? "Next: Protocol → talking." : "Participant done: tap ZIP for both recordings."}`;
+    if (done.prot) $("protNow").textContent = `${done.prot.code} saved on this phone (${done.rows.length ? (+done.rows[done.rows.length - 1][0]).toFixed(0) : 0} s${done.ecgRows.length ? ", ECG" : ""}). Tap Send data to send it.`;
     $("btnRec").textContent = "Record"; $("btnRec").classList.remove("on");
     $("btnEvt").disabled = true; $("selAlgo").disabled = $("selPre").disabled = $("selDur").disabled = false; setMode("LIVE");
-    if (done.hist.length >= 3) openReport(done);
+    if (!done.prot && done.hist.length >= 3) openReport(done);
+    if (done.prot) { $("stage").style.display = "none"; const nx = "P" + String(+done.prot.code.slice(1) + 1).padStart(done.prot.code.length - 1, "0"); LS.set("rppg_code", nx); }
+    updateSend();
   }
 };
 $("btnEvt").onclick = () => { if (rec) { rec.events++; pendingEvent = "E" + rec.events; $("btnEvt").textContent = `Event mark · E${rec.events}`; } };
@@ -652,15 +671,17 @@ function renderList() {
   sessions.forEach(s => {
     const li = document.createElement("li"), dur = s.rows.length ? s.rows[s.rows.length - 1][0] : 0;
     const info = document.createElement("div");
-    const a = document.createElement("span"); a.className = "num"; a.textContent = s.prot ? `${s.prot.code} · ${s.prot.phone} · ${s.prot.cond || "rest"}${s.prot.rep > 1 ? " (repeat)" : ""} · ${s.id}` : "Session " + s.id;
+    const a = document.createElement("span"); a.className = "num"; a.textContent = s.prot ? `${s.prot.code} · ${s.prot.phone}${s.prot.rep > 1 ? " (repeat)" : ""} · ${s.id}${s.sent ? "  ✓ sent" : "  · not sent"}` : "Session " + s.id;
     const b = document.createElement("em"); b.textContent = `  ·  ${(+dur).toFixed(0)} s · ${s.algo} · ${s.pre} · ${s.events} events`;
     info.append(a, b);
     const acts = document.createElement("div"); acts.className = "acts";
+    if (!s.prot) {
     const rp = document.createElement("button"); rp.textContent = "Report"; rp.onclick = () => openReport(s); rp.disabled = s.hist.length < 3; acts.append(rp);
     const dl = document.createElement("button"); dl.textContent = "CSV"; dl.onclick = () => download(s); acts.append(dl);
     if (s.refRows.length) { const d2 = document.createElement("button"); d2.textContent = "H10 RR"; d2.onclick = () => saveText(refCsv(s), s.name.replace(".csv", "_h10_rr.csv")); acts.append(d2); }
     if (s.ecgRows.length) { const d3 = document.createElement("button"); d3.textContent = "H10 ECG"; d3.onclick = () => saveText(ecgCsv(s), s.name.replace(".csv", "_h10_ecg.csv")); acts.append(d3); }
-    const zb = document.createElement("button"); zb.textContent = "ZIP (all files)"; zb.onclick = () => saveZip(s); acts.append(zb);
+    }
+    const zb = document.createElement("button"); zb.textContent = s.prot ? "Send" : "ZIP (all files)"; zb.onclick = () => sendSessions([s]); acts.append(zb);
     const del = document.createElement("button"); del.textContent = "Delete"; del.onclick = () => { if (del.dataset.ok) { dropSession(s); } else { del.dataset.ok = 1; del.textContent = "Tap again to delete"; } }; acts.append(del);
     li.append(info, acts); ul.append(li);
   });
@@ -746,7 +767,8 @@ async function deliver(file, blob, name) {
 }
 function alertLine(msg) { let p = $("rpErr"); if (!p) { p = document.createElement("p"); p.id = "rpErr"; p.style.color = "var(--bad)"; $("rp").prepend(p); } p.textContent = msg; }
 
-// ---- study protocol: seated rest, one recording per phone ----
+// ---- dataset recording: 3 min seated rest + 1 min talking, one recording per participant ----
+const REST_S = QS.has("selftest") && QS.get("rest") ? +QS.get("rest") : 180, TALK_S = QS.has("selftest") && QS.get("talk") ? +QS.get("talk") : 60;
 let protPending = null;
 const LS = { get: k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 async function guessPhone() {
@@ -757,28 +779,64 @@ async function guessPhone() {
 }
 const clean = v => v.trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9-]/g, "");
 $("btnProt").onclick = async () => {
-  $("pErr").textContent = ""; $("pNotes").value = ""; $("pRep").value = "1";
-  $("pCode").value = LS.get("rppg_code"); $("pCond").value = sessions.some(x => x.prot && x.prot.code === LS.get("rppg_code") && x.prot.cond === "rest") ? "talking" : "rest"; $("pFitz").value = LS.get("rppg_fitz");
+  $("pErr").textContent = ""; for (const k of ["pNotes", "pLux", "pAge"]) $(k).value = ""; for (const k of ["pFitz", "pMonk", "pSex"]) $(k).value = ""; $("pRep").value = "1";
+  $("pCode").value = LS.get("rppg_code") || "P01";
   $("pPhone").value = LS.get("rppg_phone") || await guessPhone(); $("pLight").value = LS.get("rppg_light") || "office lamp";
-  if (!ref) $("pErr").textContent = "Polar H10 not connected: connect it first, the reference is needed for the study.";
+  if (!ref) $("pErr").textContent = "Polar H10 not connected: connect it first, the ECG reference is part of the dataset.";
   $("protDlg").showModal();
 };
 $("pGo").onclick = e => {
-  const code = clean($("pCode").value).toUpperCase(), phone = clean($("pPhone").value);
-  if (!/^P\d{2,3}$/.test(code)) { e.preventDefault(); $("pErr").textContent = "Participant code like P01 (no names)."; return; }
-  if (!phone) { e.preventDefault(); $("pErr").textContent = "Give the phone a short name, e.g. iPhone15 or Pixel7."; return; }
-  if (!running) { e.preventDefault(); $("pErr").textContent = "Start acquisition first."; return; }
-  if (!ref) { e.preventDefault(); $("pErr").textContent = "Connect the Polar H10 first."; return; }
-  LS.set("rppg_phone", phone); LS.set("rppg_light", $("pLight").value); LS.set("rppg_code", code); LS.set("rppg_fitz", $("pFitz").value);
-  const cond = $("pCond").value;
-  protPending = { name: `seated-${cond}-3min-v1`, cond, code, phone, fitz: $("pFitz").value, light: $("pLight").value, rep: +$("pRep").value, notes: $("pNotes").value.trim().replace(/[\r\n,]/g, " ") };
-  const def = DSP.DEFAULT_PRESET;
+  const code = clean($("pCode").value).toUpperCase(), phone = clean($("pPhone").value), lux = $("pLux").value.trim().replace(",", "."), age = $("pAge").value.trim();
+  const bad = m => { e.preventDefault(); $("pErr").textContent = m; };
+  if (!/^P\d{2,3}$/.test(code)) return bad("Participant code like P01 (no names).");
+  if (!phone) return bad("Give the phone a short name, e.g. iPhone15 or Pixel7.");
+  if (lux && !(+lux >= 0)) return bad("Lux must be a number, or leave it empty.");
+  if (age && !(+age >= 18 && +age < 120)) return bad("Age in years (18 or older), or leave it empty.");
+  if (!running) return bad("Start acquisition first.");
+  if (!ref) return bad("Connect the Polar H10 first.");
+  if (sessions.some(x => x.prot && x.prot.code === code && x.prot.phone === phone) && $("pRep").value === "1") return bad(code + " is already recorded on this phone: set Repeat, or use the next code.");
+  LS.set("rppg_phone", phone); LS.set("rppg_light", $("pLight").value);
+  protPending = { name: "rest3-talk1-v1", code, phone, fitz: $("pFitz").value, monk: $("pMonk").value, sex: $("pSex").value, age, light: $("pLight").value, lux,
+    rep: +$("pRep").value, notes: $("pNotes").value.trim().replace(/[\r\n,]/g, " ") };
   $("selAlgo").value = "POS"; $("selAlgo").onchange && $("selAlgo").onchange();
-  $("selPre").value = def; $("selPre").onchange && $("selPre").onchange();
-  $("selDur").value = "180";
-  $("protNow").textContent = `Recording ${code} · ${phone} · ${cond} 3 min — ${cond === "rest" ? "the participant stays still, silent, looking at the screen" : "the participant answers questions aloud, head still"}.`;
+  $("selPre").value = DSP.DEFAULT_PRESET; $("selPre").onchange && $("selPre").onchange();
+  $("protNow").textContent = `Recording ${code} · ${phone}: 3 min rest, then 1 min talking.`;
   setTimeout(() => $("btnRec").onclick(), 0);
 };
+function stageBanner(el) {
+  const b = $("stage"); b.style.display = "block";
+  const talk = el >= REST_S, left = Math.max(0, Math.ceil((talk ? REST_S + TALK_S : REST_S) - el));
+  b.className = talk ? "talk" : "";
+  b.innerHTML = talk ? `TALK NOW · ${pad(left / 60 | 0)}:${pad(left % 60)}<small>answer questions aloud · head still · eyes on the screen</small>`
+    : `REST · ${pad(left / 60 | 0)}:${pad(left % 60)}<small>sit still · breathe normally · do not talk</small>`;
+}
+// light: mean luma of the whole frame (camera auto-exposure on, so this tracks scene brightness as the camera sees it)
+function sceneLuma(W, H) {
+  const c = sceneLuma.c || (sceneLuma.c = document.createElement("canvas")); c.width = 16; c.height = 12;
+  const x = sceneLuma.x || (sceneLuma.x = c.getContext("2d", { willReadFrequently: true }));
+  x.drawImage(view, 0, 0, W, H, 0, 0, 16, 12); const d = x.getImageData(0, 0, 16, 12).data;
+  let y = 0; for (let i = 0; i < d.length; i += 4) y += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+  return y / (d.length / 4);
+}
+// skin tone: ITA° from the camera's sRGB of each skin patch (uncalibrated estimate; auto white balance on)
+function ita(rgb) {
+  const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const [r, g, b] = rgb.map(lin);
+  const X = (0.4124 * r + 0.3576 * g + 0.1805 * b) / 0.95047, Y = 0.2126 * r + 0.7152 * g + 0.0722 * b, Z = (0.0193 * r + 0.1192 * g + 0.9505 * b) / 1.08883;
+  const f = t => t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116;
+  const L = 116 * f(Y) - 16, bb = 200 * (f(Y) - f(Z));
+  return { L: +L.toFixed(2), a: +(500 * (f(X) - f(Y))).toFixed(2), b: +bb.toFixed(2), ita_deg: +(Math.atan2(L - 50, bb) * 180 / Math.PI).toFixed(2) };
+}
+function grabSkin(R, means, at) {
+  const s = rec; if (!s) return;
+  for (const n of ROI_NAMES) {
+    const [x, y, w, h] = R[n].map((v, i) => i < 2 ? Math.max(0, v) : Math.max(4, v)); const m = means[n];
+    if (isNaN(m[0])) continue;
+    const c = document.createElement("canvas"); c.width = w; c.height = h; c.getContext("2d").drawImage(view, x, y, w, h, 0, 0, w, h);
+    const entry = { t_s: at, roi: n, w, h, mean_rgb: m.slice(0, 3).map(v => +v.toFixed(2)), ...ita(m.slice(0, 3)), png: null };
+    s.skin.push(entry); c.toBlob(bl => { entry.png = bl; }, "image/png");
+  }
+}
 // ---- sessions survive a reload or crash: kept in this browser (IndexedDB) until deleted ----
 const DB = { db: null };
 function idb() {
@@ -787,7 +845,7 @@ function idb() {
     q.onupgradeneeded = () => q.result.createObjectStore("sessions", { keyPath: "id" }); q.onsuccess = () => ok(DB.db = q.result); q.onerror = () => ko(q.error); });
 }
 async function storeSession(s) {
-  try { const db = await idb(); const o = { ...s }; await new Promise((ok, ko) => { const t = db.transaction("sessions", "readwrite"); t.objectStore("sessions").put(o); t.oncomplete = ok; t.onerror = () => ko(t.error); }); }
+  try { const db = await idb(); const o = { ...s }; delete o._zip; await new Promise((ok, ko) => { const t = db.transaction("sessions", "readwrite"); t.objectStore("sessions").put(o); t.oncomplete = ok; t.onerror = () => ko(t.error); }); }
   catch (e) { $("protNow").textContent = "Could not keep the session on this phone (" + (e && e.message ? e.message : e) + "): export the ZIP now."; }
 }
 async function dropSession(s) {
@@ -799,39 +857,88 @@ async function loadSessions() {
     all.sort((a, b) => b.start - a.start); for (const s of all) if (!sessions.some(x => x.id === s.id)) sessions.push(s);
     if (sessions.length) renderList();
   } catch (e) {}
+  updateSend();
 }
-// ---- ZIP (stored, no compression): main CSV + H10 RR + H10 ECG + protocol.json ----
+// ---- ZIP: deflate when the browser can (CompressionStream), stored otherwise ----
 const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
 function crc32(u) { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
-function zip(files, when) {
+async function deflate(u) {
+  if (typeof CompressionStream === "undefined") return null;
+  try { const cs = new CompressionStream("deflate-raw"); const out = new Response(new Blob([u]).stream().pipeThrough(cs)).arrayBuffer(); return new Uint8Array(await out); } catch (e) { return null; }
+}
+async function zip(files, when) {
   const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
   const dt = when || new Date(), dtime = (dt.getHours() << 11) | (dt.getMinutes() << 5) | (dt.getSeconds() >> 1), ddate = ((dt.getFullYear() - 1980) << 9) | ((dt.getMonth() + 1) << 5) | dt.getDate();
   for (const f of files) {
-    const name = enc.encode(f.name), data = typeof f.data === "string" ? enc.encode(f.data) : f.data, crc = crc32(data);
+    const name = enc.encode(f.name), raw = typeof f.data === "string" ? enc.encode(f.data) : new Uint8Array(f.data), crc = crc32(raw);
+    let data = raw, method = 0;
+    if (!f.stored) { const z = await deflate(raw); if (z && z.length < raw.length) { data = z; method = 8; } }
     const h = new DataView(new ArrayBuffer(30));
-    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, dtime, true); h.setUint16(12, ddate, true);
-    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, method, true); h.setUint16(10, dtime, true); h.setUint16(12, ddate, true);
+    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, raw.length, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
     parts.push(h.buffer, name, data);
     const c = new DataView(new ArrayBuffer(46));
-    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, dtime, true); c.setUint16(14, ddate, true);
-    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, method, true); c.setUint16(12, dtime, true); c.setUint16(14, ddate, true);
+    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, raw.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
     cen.push(c.buffer, name); off += 30 + name.length + data.length;
   }
   const csz = cen.reduce((a, b) => a + b.byteLength, 0), e = new DataView(new ArrayBuffer(22));
   e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, csz, true); e.setUint32(16, off, true);
   return new Blob([...parts, ...cen, e.buffer], { type: "application/zip" });
 }
-async function saveZip(s) {
+function camCsv(s) { return refHead(s) + "# camera settings sampled once per second (fields the browser does not expose are empty; iPhone exposes few)\nt_s,exposure_time,iso,color_temperature_k,exposure_compensation,brightness,frame_rate\n" + (s.camLog || []).map(r => r.join(",")).join("\n") + "\n"; }
+async function zipFor(s) {
   const base = s.name.replace(/\.csv$/, ""), files = [{ name: s.name, data: csvText(s) }];
   if (s.refRows.length) files.push({ name: base + "_h10_rr.csv", data: refCsv(s) });
   if (s.ecgRows.length) files.push({ name: base + "_h10_ecg.csv", data: ecgCsv(s) });
-  const dur = s.rows.length ? +s.rows[s.rows.length - 1][0] : 0;
-  files.push({ name: "protocol.json", data: JSON.stringify({ app_version: VERSION, session: s.id, start: new Date(s.start).toISOString(), end: s.end ? new Date(s.end).toISOString() : null,
-    duration_s: +dur.toFixed(2), planned_duration_s: s.dur || null, algorithm: s.algo, filter_preset: s.pre, windows_rejected_frame_gaps: s.gaps || 0,
-    protocol: s.prot || null, reference: s.refName || "none", device: navigator.userAgent, camera_settings: s.cam }, null, 2) });
-  const blob = zip(files, new Date(s.start)), name = base + ".zip";
-  await deliver(new File([blob], name, { type: "application/zip" }), blob, name);
+  if (s.camLog && s.camLog.length) files.push({ name: base + "_camera.csv", data: camCsv(s) });
+  const skin = (s.skin || []).map(k => { const { png, ...rest } = k; return { ...rest, file: png ? `skin/${k.roi}_t${String(k.t_s).padStart(3, "0")}s.png` : null }; });
+  for (const k of s.skin || []) if (k.png) files.push({ name: `skin/${k.roi}_t${String(k.t_s).padStart(3, "0")}s.png`, data: await k.png.arrayBuffer(), stored: true });
+  const dur = s.rows.length ? +s.rows[s.rows.length - 1][0] : 0, itas = skin.map(k => k.ita_deg).filter(isFinite).sort((a, b) => a - b);
+  files.push({ name: "metadata.json", data: JSON.stringify({ app_version: VERSION, session: s.id, start: new Date(s.start).toISOString(), end: s.end ? new Date(s.end).toISOString() : null,
+    duration_s: +dur.toFixed(2), planned_duration_s: s.dur || null, protocol: s.prot || null,
+    stages: s.prot ? [{ name: "rest", from_s: 0, to_s: REST_S }, { name: "talking", from_s: REST_S, to_s: REST_S + TALK_S }] : null,
+    events: s.eventList.map(([t, e]) => ({ t_s: +t.toFixed(3), event: e })),
+    skin_tone: { method: "ITA° from camera sRGB of the ROI patches (uncalibrated: auto exposure and white balance)", median_ita_deg: itas.length ? itas[itas.length >> 1] : null, patches: skin },
+    light: { scene_luma: "per frame, column scene_luma of the main CSV", lux_entered: s.prot ? s.prot.lux || null : null, camera_log: "_camera.csv" },
+    algorithm: s.algo, filter_preset: s.pre, windows_rejected_frame_gaps: s.gaps || 0,
+    reference: s.refName || "none", device: navigator.userAgent, camera_settings: s.cam }, null, 2) });
+  const blob = await zip(files, new Date(s.start));
+  return new File([blob], base + ".zip", { type: "application/zip" });
 }
+async function saveZip(s) { const f = await zipFor(s); await deliver(f, f, f.name); }
+// send: one share sheet with every unsent recording (mail, WhatsApp, Drive, AirDrop, Files…); download where sharing files is not possible
+// ZIPs are built ahead of time: iPhone only opens the share sheet straight after a tap, not after slow work
+async function prepare(s) { if (!s._zip) s._zip = await zipFor(s); return s._zip; }
+function prepareAll() { for (const s of sessions) if (s.prot && !s.sent && !s._zip) prepare(s).catch(() => {}); }
+async function sendSessions(list) {
+  const btn = $("btnSend"), label = btn.textContent;
+  if (!list.every(s => s._zip)) {
+    btn.disabled = true; btn.textContent = "Preparing…";
+    try { for (const s of list) await prepare(s); } catch (e) { $("protNow").textContent = "Could not prepare the files (" + (e && e.message ? e.message : e) + ")."; updateSend(); return; }
+    btn.disabled = false; btn.textContent = "Ready · tap again to send"; $("protNow").textContent = "Files ready: tap Send again.";
+    return;
+  }
+  btn.disabled = true;
+  try {
+    const files = list.map(s => s._zip);
+    const mobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+    let ok = false;
+    if (mobile && navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files, title: "rPPG Lab data", text: `rPPG Lab dataset · ${list.map(s => s.prot ? s.prot.code : s.id).join(", ")}` }); ok = true; }
+      catch (e) { if (e && e.name === "AbortError") { btn.textContent = label; updateSend(); return; } }
+    }
+    if (!ok) { for (const f of files) { const u = URL.createObjectURL(f), a = document.createElement("a"); a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); await new Promise(r => setTimeout(r, 400)); } ok = true; }
+    if (ok) { for (const s of list) { s.sent = new Date().toISOString(); s._zip = null; storeSession(s); } renderList(); $("protNow").textContent = `Sent: ${list.map(s => s.prot ? s.prot.code : s.id).join(", ")}.`; }
+  } catch (e) { $("protNow").textContent = "Could not prepare the files (" + (e && e.message ? e.message : e) + ")."; }
+  updateSend();
+}
+function updateSend() {
+  const n = sessions.filter(s => s.prot && !s.sent).length, b = $("btnSend");
+  b.disabled = !n || !!rec; b.textContent = n ? `Send data (${n} not sent)` : "Send data · all sent";
+  if (!rec) prepareAll();
+}
+$("btnSend").onclick = () => sendSessions(sessions.filter(s => s.prot && !s.sent));
 loadSessions();
 if (QS.has("selftest")) window.__rppg = { fakeRef: () => { ref = { name: "simulated reference", hr: 70, beats: [], ecg: false }; }, get rec() { return rec; } };
 
@@ -850,7 +957,7 @@ function openReport(s) {
     ["Session ID", s.id], ["Start", s.start.toLocaleString()], ["Duration", `${dur.toFixed(1)} s${s.dur ? ` (planned ${s.dur} s)` : ""} · ${frames} frames · ${f1(fps)} fps effective${s.gaps ? ` · ${s.gaps} windows rejected (frame gaps > 1 s)` : ""}`],
     ["Algorithm", s.algo], ["Band-pass filter", `${s.pre} — ${DSP.PRESETS[s.pre].note}`], ["Processing", `resampled to ${DSP.FS} Hz · ${WIN} s window · Welch PSD`],
     ["Face tracking", `${s.face} · face found in ${f0(faceFr)}% of frames`], ["Camera", `${cam.width || "?"}×${cam.height || "?"} @ ${cam.frameRate ? cam.frameRate.toFixed(0) : "?"} fps · ${s.lock}`],
-    ...(s.prot ? [["Protocol", `${s.prot.name} · participant ${s.prot.code} · phone ${s.prot.phone} · Fitzpatrick ${s.prot.fitz || "n/a"} · light ${s.prot.light}${s.prot.rep > 1 ? " · repeat" : ""}${s.prot.notes ? " · " + s.prot.notes : ""}`]] : []),
+    ...(s.prot ? [["Protocol", `${s.prot.name} · participant ${s.prot.code} · phone ${s.prot.phone} · Fitzpatrick ${s.prot.fitz || "n/a"} · Monk ${s.prot.monk || "n/a"} · light ${s.prot.light}${s.prot.lux ? " " + s.prot.lux + " lx" : ""}${s.prot.rep > 1 ? " · repeat" : ""}${s.prot.notes ? " · " + s.prot.notes : ""}`]] : []),
     ["Device", navigator.userAgent], ["App version", `rPPG Lab v${VERSION}`]];
   const pr = h.filter(e => e.q >= 30 && isFinite(e.hr) && isFinite(e.ref));
   let agree = "";
