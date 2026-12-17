@@ -161,12 +161,11 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 <dialog id="protDlg">
   <form method="dialog" class="pform">
     <h2>Dataset recording</h2>
-    <p class="pnote">One 4-minute recording per participant, Polar H10 worn: 3 min seated rest (silent, still), then 1 min talking. The app tells you when to switch, stops by itself and stores raw RGB, light, skin patches and ECG. Settings are locked: POS, default band-pass.</p>
+    <p class="pnote">One 4-minute recording per participant, Polar H10 worn: 3 min seated rest (silent, still), then 1 min talking. The app tells you when to switch, stops by itself and stores raw RGB, light and ECG. At the start it photographs three skin patches (forehead, cheeks; never the whole face) and estimates the skin tone. Settings are locked: POS, default band-pass.</p>
+    <label class="wide"><span class="lbl">Name (kept in a separate file, never in the data files)</span><input id="pName" maxlength="60" autocomplete="off"></label>
+    <div class="wide"><span class="lbl">Skin tone: tap the square closest to the cheek (Monk scale 1–10)</span><div id="pMonk" class="mst" role="radiogroup"></div></div>
     <label><span class="lbl">Participant code</span><input id="pCode" placeholder="P01" maxlength="8" autocomplete="off"></label>
     <label><span class="lbl">Phone (same name every time)</span><input id="pPhone" placeholder="iPhone15" maxlength="24" autocomplete="off"></label>
-    <label><span class="lbl">Fitzpatrick skin type (self-report)</span><select id="pFitz"><option value="">—</option><option>I</option><option>II</option><option>III</option><option>IV</option><option>V</option><option>VI</option></select></label>
-    <label><span class="lbl">Monk skin tone (1–10)</span><select id="pMonk"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
-    <label><span class="lbl">Light source</span><select id="pLight"><option>office lamp</option><option>window daylight</option><option>ceiling LED</option><option>dim</option><option>other</option></select></label>
     <label><span class="lbl">Light at the face (lux, optional)</span><input id="pLux" inputmode="decimal" maxlength="6" placeholder="from a lux-meter app" autocomplete="off"></label>
     <label><span class="lbl">Sex</span><select id="pSex"><option value="">—</option><option>F</option><option>M</option><option>other</option></select></label>
     <label><span class="lbl">Age (years)</span><input id="pAge" inputmode="numeric" maxlength="3" autocomplete="off"></label>
@@ -185,6 +184,9 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 .pform input,.pform select{min-height:40px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:6px;background:#fff}
 .pbtn{display:flex;gap:10px;justify-content:flex-end}.pbtn button{min-height:44px;padding:0 16px}
 #pGo{background:var(--ink);color:#fff;border-color:var(--ink)}
+.mst{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin-top:4px}
+.mst button{aspect-ratio:1;min-height:30px;padding:0;border:2px solid transparent;border-radius:6px;font-size:11px;font-weight:600;display:flex;align-items:flex-end;justify-content:center;padding-bottom:2px}
+.mst button[aria-checked="true"]{border-color:var(--ink);outline:2px solid #fff;outline-offset:-4px}
 #btnSend:not(:disabled){background:#0B6E4F;color:#fff;border-color:#0B6E4F}
 #stage{display:none;position:fixed;left:0;right:0;top:0;z-index:15;padding:calc(env(safe-area-inset-top) + 10px) 16px 12px;text-align:center;font-weight:700;font-size:22px;color:#fff;background:#1F3A5F;box-shadow:0 2px 10px rgba(0,0,0,.2)}
 #stage.talk{background:#B4410E}
@@ -234,7 +236,7 @@ button:disabled,select:disabled{opacity:.45;cursor:not-allowed}
 <script src="dsp.js"></script>
 <script>
 {
-const VERSION = "0.8.0", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
+const VERSION = "0.8.2", WIN = 10, ROI_NAMES = ["forehead", "cheek_l", "cheek_r"];
 const LAYOUT = { forehead: [0.30, 0.08, 0.70, 0.22], cheek_l: [0.15, 0.50, 0.38, 0.70], cheek_r: [0.62, 0.50, 0.85, 0.70] };
 const TAG = { forehead: "FH", cheek_l: "RC", cheek_r: "LC" }; // subject anatomy: image-left = right cheek
 const F_LO = 0.6, F_HI = 3.6, NBINS = 96, SPEC_SEC = 60;       // spectrogram band 36–216 bpm
@@ -348,7 +350,7 @@ function onFrame(now) {
       if (rec.t0 === null) { rec.t0 = t; if (rec.prot) pendingEvent = "rest_start"; }
       const elp = t - rec.t0;
       if (rec.prot) {
-        if (R && !rec.skinTaken.has(5) && elp >= 5) { rec.skinTaken.add(5); grabSkin(R, means, 5); }
+        if (R && !rec.skinTaken.has(0)) { rec.skinTaken.add(0); grabSkin(R, means, 0); }
         if (R && !rec.skinTaken.has(150) && elp >= 150) { rec.skinTaken.add(150); grabSkin(R, means, 150); }
         if (!rec.talk && elp >= REST_S) { rec.talk = true; pendingEvent = "talk_start"; try { navigator.vibrate && navigator.vibrate([250, 120, 250]); } catch (e) {} }
         stageBanner(elp);
@@ -639,7 +641,7 @@ setInterval(() => {
 // ---- recording, CSV ----
 function csvText(r) {
   const meta = { app_version: VERSION, created: r.created, platform: navigator.userAgent, camera_settings: JSON.stringify(r.cam), exposure: r.lock, face_tracking: r.face,
-    planned_duration_s: r.dur || "free", ...(r.prot ? { protocol: r.prot.name, stages: `rest 0-${REST_S} s, talking ${REST_S}-${REST_S + TALK_S} s (event column)`, participant: r.prot.code, phone: r.prot.phone, fitzpatrick: r.prot.fitz || "n/a", monk: r.prot.monk || "n/a", sex: r.prot.sex || "n/a", age: r.prot.age || "n/a", light: r.prot.light, lux: r.prot.lux || "n/a", repeat: r.prot.rep, notes: r.prot.notes || "", scene_luma: "Rec.709 luma (0-255) of the whole camera frame, auto-exposure on" } : {}), reference: r.refName || "none", algorithm: r.algo, filter_preset: r.pre, filter_note: DSP.PRESETS[r.pre].note, processing_fs_hz: DSP.FS, window_s: WIN };
+    planned_duration_s: r.dur || "free", ...(r.prot ? { protocol: r.prot.name, stages: `rest 0-${REST_S} s, talking ${REST_S}-${REST_S + TALK_S} s (event column)`, participant: r.prot.code, phone: r.prot.phone, monk_scale: r.prot.monk || "n/a", ...skinSummary(r), sex: r.prot.sex || "n/a", age: r.prot.age || "n/a", lux: r.prot.lux || "n/a", repeat: r.prot.rep, notes: r.prot.notes || "", scene_luma: "Rec.709 luma (0-255) of the whole camera frame, auto-exposure on" } : {}), reference: r.refName || "none", algorithm: r.algo, filter_preset: r.pre, filter_note: DSP.PRESETS[r.pre].note, processing_fs_hz: DSP.FS, window_s: WIN };
   const head = ["t_s", "frame", "face", ...ROI_NAMES.flatMap(n => ["R", "G", "B", "valid"].map(c => `${c}_${n}`)), "hr_bpm", "quality", "snr_db", "ref_hr_bpm", "scene_luma", "event"];
   return Object.entries(meta).map(([k, v]) => `# ${k}: ${v}`).join("\n") + "\n" + head.join(",") + "\n" + r.rows.map(x => x.join(",")).join("\n") + "\n";
 }
@@ -656,7 +658,7 @@ $("btnRec").onclick = () => {
     $("btnEvt").disabled = false; $("btnProt").disabled = true; $("btnSend").disabled = true; $("selAlgo").disabled = $("selPre").disabled = $("selDur").disabled = true; setMode("REC");
   } else {
     rec.end = new Date(); sessions.unshift(rec); const done = rec; rec = null; storeSession(done); renderList(); $("btnProt").disabled = false;
-    if (done.prot) $("protNow").textContent = `${done.prot.code} saved on this phone (${done.rows.length ? (+done.rows[done.rows.length - 1][0]).toFixed(0) : 0} s${done.ecgRows.length ? ", ECG" : ""}). Tap Send data to send it.`;
+    if (done.prot) $("protNow").textContent = `${done.prot.code} saved on this phone (${done.rows.length ? (+done.rows[done.rows.length - 1][0]).toFixed(0) : 0} s${done.ecgRows.length ? ", ECG" : ""}). ${(t => t.skin_ita_deg === "n/a" ? "" : " Skin: " + t.skin_ita_category + ", ITA " + t.skin_ita_deg.toFixed(0) + "°.")(skinSummary(done))} Tap Send data to send it.`;
     $("btnRec").textContent = "Record"; $("btnRec").classList.remove("on");
     $("btnEvt").disabled = true; $("selAlgo").disabled = $("selPre").disabled = $("selDur").disabled = false; setMode("LIVE");
     if (!done.prot && done.hist.length >= 3) openReport(done);
@@ -671,7 +673,7 @@ function renderList() {
   sessions.forEach(s => {
     const li = document.createElement("li"), dur = s.rows.length ? s.rows[s.rows.length - 1][0] : 0;
     const info = document.createElement("div");
-    const a = document.createElement("span"); a.className = "num"; a.textContent = s.prot ? `${s.prot.code} · ${s.prot.phone}${s.prot.rep > 1 ? " (repeat)" : ""} · ${s.id}${s.sent ? "  ✓ sent" : "  · not sent"}` : "Session " + s.id;
+    const a = document.createElement("span"); a.className = "num"; a.textContent = s.prot ? `${s.prot.code}${s.prot.person ? " (" + s.prot.person + ")" : ""} · ${s.prot.phone}${s.prot.monk ? " · Monk " + s.prot.monk : ""}${s.prot.rep > 1 ? " (repeat)" : ""} · ${s.id}${s.skin && s.skin.length ? " · skin " + skinSummary(s).skin_ita_category : ""}${s.sent ? "  ✓ sent" : "  · not sent"}` : "Session " + s.id;
     const b = document.createElement("em"); b.textContent = `  ·  ${(+dur).toFixed(0)} s · ${s.algo} · ${s.pre} · ${s.events} events`;
     info.append(a, b);
     const acts = document.createElement("div"); acts.className = "acts";
@@ -777,11 +779,17 @@ async function guessPhone() {
   if (/iPhone/.test(navigator.userAgent)) return "iPhone"; if (/iPad|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) return "iPad";
   return "";
 }
+// Monk Skin Tone scale, 10 reference colours (Google, CC BY 4.0)
+const MST = ["#f6ede4", "#f3e7db", "#f7ead0", "#eadaba", "#d7bd96", "#a07e56", "#825c43", "#604134", "#3a312a", "#292420"];
+let monkSel = "";
+(() => { const g = $("pMonk"); MST.forEach((c, i) => { const b = document.createElement("button"); b.type = "button"; b.style.background = c; b.style.color = i < 5 ? "#333" : "#eee";
+  b.textContent = i + 1; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", "false"); b.setAttribute("aria-label", "Monk " + (i + 1));
+  b.onclick = () => { monkSel = String(i + 1); for (const x of g.children) x.setAttribute("aria-checked", x === b ? "true" : "false"); }; g.append(b); }); })();
 const clean = v => v.trim().replace(/\s+/g, "").replace(/[^A-Za-z0-9-]/g, "");
 $("btnProt").onclick = async () => {
-  $("pErr").textContent = ""; for (const k of ["pNotes", "pLux", "pAge"]) $(k).value = ""; for (const k of ["pFitz", "pMonk", "pSex"]) $(k).value = ""; $("pRep").value = "1";
+  $("pErr").textContent = ""; for (const k of ["pNotes", "pLux", "pAge"]) $(k).value = ""; $("pSex").value = ""; $("pName").value = ""; monkSel = ""; for (const x of $("pMonk").children) x.setAttribute("aria-checked", "false"); $("pRep").value = "1";
   $("pCode").value = LS.get("rppg_code") || "P01";
-  $("pPhone").value = LS.get("rppg_phone") || await guessPhone(); $("pLight").value = LS.get("rppg_light") || "office lamp";
+  $("pPhone").value = LS.get("rppg_phone") || await guessPhone();
   if (!ref) $("pErr").textContent = "Polar H10 not connected: connect it first, the ECG reference is part of the dataset.";
   $("protDlg").showModal();
 };
@@ -795,8 +803,8 @@ $("pGo").onclick = e => {
   if (!running) return bad("Start acquisition first.");
   if (!ref) return bad("Connect the Polar H10 first.");
   if (sessions.some(x => x.prot && x.prot.code === code && x.prot.phone === phone) && $("pRep").value === "1") return bad(code + " is already recorded on this phone: set Repeat, or use the next code.");
-  LS.set("rppg_phone", phone); LS.set("rppg_light", $("pLight").value);
-  protPending = { name: "rest3-talk1-v1", code, phone, fitz: $("pFitz").value, monk: $("pMonk").value, sex: $("pSex").value, age, light: $("pLight").value, lux,
+  LS.set("rppg_phone", phone);
+  protPending = { name: "rest3-talk1-v1", code, phone, monk: monkSel, person: $("pName").value.trim(), sex: $("pSex").value, age, lux,
     rep: +$("pRep").value, notes: $("pNotes").value.trim().replace(/[\r\n,]/g, " ") };
   $("selAlgo").value = "POS"; $("selAlgo").onchange && $("selAlgo").onchange();
   $("selPre").value = DSP.DEFAULT_PRESET; $("selPre").onchange && $("selPre").onchange();
@@ -826,6 +834,13 @@ function ita(rgb) {
   const f = t => t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116;
   const L = 116 * f(Y) - 16, bb = 200 * (f(Y) - f(Z));
   return { L: +L.toFixed(2), a: +(500 * (f(X) - f(Y))).toFixed(2), b: +bb.toFixed(2), ita_deg: +(Math.atan2(L - 50, bb) * 180 / Math.PI).toFixed(2) };
+}
+// ITA° categories (Chardon et al., 1991); from an uncalibrated phone camera, so an estimate, not a measurement
+function itaCat(v) { return v > 55 ? "very light" : v > 41 ? "light" : v > 28 ? "intermediate" : v > 10 ? "tan" : v > -30 ? "brown" : "dark"; }
+function skinSummary(s) {
+  const k = (s.skin || []).filter(x => x.t_s === 0 && isFinite(x.ita_deg)).map(x => x.ita_deg).sort((a, b) => a - b);
+  if (!k.length) return { skin_ita_deg: "n/a", skin_ita_category: "n/a" };
+  const v = k[k.length >> 1]; return { skin_ita_deg: v, skin_ita_category: itaCat(v) };
 }
 function grabSkin(R, means, at) {
   const s = rec; if (!s) return;
@@ -896,13 +911,14 @@ async function zipFor(s) {
   for (const k of s.skin || []) if (k.png) files.push({ name: `skin/${k.roi}_t${String(k.t_s).padStart(3, "0")}s.png`, data: await k.png.arrayBuffer(), stored: true });
   const dur = s.rows.length ? +s.rows[s.rows.length - 1][0] : 0, itas = skin.map(k => k.ita_deg).filter(isFinite).sort((a, b) => a - b);
   files.push({ name: "metadata.json", data: JSON.stringify({ app_version: VERSION, session: s.id, start: new Date(s.start).toISOString(), end: s.end ? new Date(s.end).toISOString() : null,
-    duration_s: +dur.toFixed(2), planned_duration_s: s.dur || null, protocol: s.prot || null,
+    duration_s: +dur.toFixed(2), planned_duration_s: s.dur || null, protocol: s.prot ? (({ person, ...p }) => p)(s.prot) : null,
     stages: s.prot ? [{ name: "rest", from_s: 0, to_s: REST_S }, { name: "talking", from_s: REST_S, to_s: REST_S + TALK_S }] : null,
     events: s.eventList.map(([t, e]) => ({ t_s: +t.toFixed(3), event: e })),
-    skin_tone: { method: "ITA° from camera sRGB of the ROI patches (uncalibrated: auto exposure and white balance)", median_ita_deg: itas.length ? itas[itas.length >> 1] : null, patches: skin },
+    skin_tone: { method: "ITA° from camera sRGB of the ROI patches (uncalibrated: auto exposure and white balance)", median_ita_deg: itas.length ? itas[itas.length >> 1] : null, ...skinSummary(s), categories: "ITA° > 55 very light, 41-55 light, 28-41 intermediate, 10-28 tan, -30-10 brown, < -30 dark (Chardon 1991)", patches: skin },
     light: { scene_luma: "per frame, column scene_luma of the main CSV", lux_entered: s.prot ? s.prot.lux || null : null, camera_log: "_camera.csv" },
     algorithm: s.algo, filter_preset: s.pre, windows_rejected_frame_gaps: s.gaps || 0,
     reference: s.refName || "none", device: navigator.userAgent, camera_settings: s.cam }, null, 2) });
+  if (s.prot && s.prot.person) files.push({ name: "IDENTIFYING_name.txt", data: `${s.prot.code}\t${s.prot.person}\n# delete this file before sharing or publishing the data\n` });
   const blob = await zip(files, new Date(s.start));
   return new File([blob], base + ".zip", { type: "application/zip" });
 }
@@ -957,7 +973,7 @@ function openReport(s) {
     ["Session ID", s.id], ["Start", s.start.toLocaleString()], ["Duration", `${dur.toFixed(1)} s${s.dur ? ` (planned ${s.dur} s)` : ""} · ${frames} frames · ${f1(fps)} fps effective${s.gaps ? ` · ${s.gaps} windows rejected (frame gaps > 1 s)` : ""}`],
     ["Algorithm", s.algo], ["Band-pass filter", `${s.pre} — ${DSP.PRESETS[s.pre].note}`], ["Processing", `resampled to ${DSP.FS} Hz · ${WIN} s window · Welch PSD`],
     ["Face tracking", `${s.face} · face found in ${f0(faceFr)}% of frames`], ["Camera", `${cam.width || "?"}×${cam.height || "?"} @ ${cam.frameRate ? cam.frameRate.toFixed(0) : "?"} fps · ${s.lock}`],
-    ...(s.prot ? [["Protocol", `${s.prot.name} · participant ${s.prot.code} · phone ${s.prot.phone} · Fitzpatrick ${s.prot.fitz || "n/a"} · Monk ${s.prot.monk || "n/a"} · light ${s.prot.light}${s.prot.lux ? " " + s.prot.lux + " lx" : ""}${s.prot.rep > 1 ? " · repeat" : ""}${s.prot.notes ? " · " + s.prot.notes : ""}`]] : []),
+    ...(s.prot ? [["Protocol", `${s.prot.name} · participant ${s.prot.code} · phone ${s.prot.phone} · skin ${skinSummary(s).skin_ita_category} (ITA ${skinSummary(s).skin_ita_deg}°)${s.prot.lux ? " " + s.prot.lux + " lx" : ""}${s.prot.rep > 1 ? " · repeat" : ""}${s.prot.notes ? " · " + s.prot.notes : ""}`]] : []),
     ["Device", navigator.userAgent], ["App version", `rPPG Lab v${VERSION}`]];
   const pr = h.filter(e => e.q >= 30 && isFinite(e.hr) && isFinite(e.ref));
   let agree = "";
